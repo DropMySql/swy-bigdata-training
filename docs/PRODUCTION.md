@@ -562,6 +562,13 @@ docker run --rm -v swybigdata-question-nginx:/data -v /backup:/backup alpine \
   tar -czf /backup/question-nginx-$(date +%F).tar.gz -C /data .
 ```
 
+### 备份任务资料上传卷
+
+```bash
+docker run --rm -v swybigdata-backend-uploads:/data -v /backup:/backup alpine \
+  tar -czf /backup/task-uploads-$(date +%F).tar.gz -C /data .
+```
+
 ### 升级
 
 ```bash
