@@ -35,3 +35,6 @@ swyBigdataSystem/certs/*.crt
 *.swp
 .DS_Store
 Thumbs.db
+
+# 临时发布/网关压缩包
+*.tar.gz
