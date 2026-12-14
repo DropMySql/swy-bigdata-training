@@ -633,12 +633,23 @@ public class ClusterService {
         vo.setNodes(buildNodeVOs(nodes, cluster));
         vo.setServices(buildServiceBriefs(cluster.getId()));
         int running = 0;
+        int diskTotal = 0;
+        java.util.List<String> aliases = new ArrayList<String>();
         for (BigdataClusterNode node : nodes) {
             if (Constants.STATUS_RUNNING.equals(node.getStatus())) {
                 running++;
             }
+            if (node.getDiskGb() != null) {
+                diskTotal += node.getDiskGb();
+            }
+            String alias = imageService.aliasOf(node.getImageName(), node.getImageTag());
+            if (!aliases.contains(alias)) {
+                aliases.add(alias);
+            }
         }
         vo.setRunningNodeCount(running);
+        vo.setDiskTotalGb(diskTotal);
+        vo.setImageAliases(aliases);
         return vo;
     }
 
@@ -806,12 +817,23 @@ public class ClusterService {
         ClusterVO vo = new ClusterVO();
         copyCluster(cluster, vo);
         int running = 0;
+        int diskTotal = 0;
+        java.util.List<String> aliases = new ArrayList<String>();
         for (BigdataClusterNode node : nodes) {
             if (Constants.STATUS_RUNNING.equals(node.getStatus())) {
                 running++;
             }
+            if (node.getDiskGb() != null) {
+                diskTotal += node.getDiskGb();
+            }
+            String alias = imageService.aliasOf(node.getImageName(), node.getImageTag());
+            if (!aliases.contains(alias)) {
+                aliases.add(alias);
+            }
         }
         vo.setRunningNodeCount(running);
+        vo.setDiskTotalGb(diskTotal);
+        vo.setImageAliases(aliases);
         return vo;
     }
 
@@ -873,7 +895,7 @@ public class ClusterService {
             String imageTag = StringUtils.hasText(spec.getImageTag()) ? spec.getImageTag().trim() : "latest";
             BigdataImage config = resolveBigdataConfig(imageName, imageTag);
             if (config == null) {
-                throw new BusinessException("镜像 " + imageName + ":" + imageTag + " 未在镜像管理中配置为预装大数据镜像");
+                throw new BusinessException("镜像 " + imageName + ":" + imageTag + " 未在镜像管理中配置为实训镜像");
             }
             String role = StringUtils.hasText(spec.getRole()) ? spec.getRole().trim()
                     : (StringUtils.hasText(config.getNodeRole()) ? config.getNodeRole() : "NODE");
@@ -885,7 +907,7 @@ public class ClusterService {
     private BigdataImage resolveBigdataConfig(String imageName, String imageTag) {
         List<BigdataImage> configs = imageService.configs();
         for (BigdataImage config : configs) {
-            if (!Constants.PURPOSE_BIGDATA.equals(config.getPurpose())) {
+            if (Constants.PURPOSE_QUESTION.equals(config.getPurpose())) {
                 continue;
             }
             String logical = config.getImageName() + ":" + config.getImageTag();

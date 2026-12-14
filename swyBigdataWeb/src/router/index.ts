@@ -29,9 +29,7 @@ const routes: RouteRecordRaw[] = [
       },
       {
         path: 'clusters',
-        name: 'clusters',
-        component: () => import('@/views/ClustersView.vue'),
-        meta: { title: '集群管理', icon: 'Grid' }
+        redirect: '/containers'
       },
       {
         path: 'clusters/:id',

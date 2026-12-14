@@ -59,43 +59,22 @@ GitHub 仓库：<https://github.com/DropMySql/swy-bigdata-training>
 - 节点角色默认值配置
 - **镜像启动命令覆盖**：不同镜像的启动方式不同，平台不假设；可以按实际镜像填写，例如 `/usr/sbin/sshd -D`
 
-### 3. 大数据集群管理（两种模式）
+### 3. 容器管理（实训环境 + 容器）
 
-**模式 A：预装大数据环境**
+“集群管理”和“容器管理”已合并为一个菜单：**容器管理**。
 
-管理员：
-1. 输入集群名称、选择预装模式
-2. 勾选 bigdata 基础镜像
-3. 为每个节点设置节点名、角色（MASTER/WORKER/自定义）
-4. 设置每个节点 CPU、内存、磁盘
-5. 配置端口映射、环境变量、命名数据卷
-
-教师：
-1. 输入集群名称、选择预装模式
-2. 勾选带别名的镜像（可多选，每个镜像一个节点）
-3. 直接创建；CPU/内存/磁盘/角色/启动命令/端口全部由管理员预设
-
-平台自动创建专属 Docker 网络、容器、主机名、网络别名，启动并检查状态
-
-**模式 B：大数据组件安装练习**
-
-- 固定 `master`、`slave1`、`slave2` 三个节点
-- 自动创建专属网络
-- 自动配置节点主机名、网络别名和 `/etc/hosts`
-- 可选自动配置 SSH 互信（在 master 生成密钥并分发到三个节点）
-- 学生进入 master 后可以直接通过 `ssh slave1`、`ssh slave2` 访问其他节点
-- 平台不替学生安装 Hadoop/Spark/Hive
-
-**集群生命周期**
-
-- 详情、节点列表、实时状态、IP、端口、资源
-- 启动、停止、重启、删除
-- 容器日志、资源统计、网络信息
-- 节点环境检查（实际执行 `command -v java/hadoop/spark-submit/hive/...` 和 sshd 端口检查）
-- 创建失败自动补偿：删除已创建容器、清理专属网络，并在数据库保留 `ERROR` 记录用于诊断
-- 删除只操作带有本集群归属标签的容器和网络，命名数据卷保留
-
-![集群详情](docs/screenshots/cluster-detail.png)
+- 管理员和教师使用同一个“新建实训环境”入口
+- 不再选择“预装/练习”模式，也不再逐节点配置 CPU、内存、磁盘
+- 新建时只需：
+  1. 填写环境名称
+  2. 在“环境配置”下拉中多选管理员预设的镜像别名
+- 平台根据勾选的镜像自动生成对应节点，CPU/内存/磁盘/角色全部使用管理员预设
+- 可以一次勾选多个镜像，例如：
+  - 平台搭建 Master / Slave1 / Slave2
+  - 已部署好的集群 Master / Worker1 / Worker2
+- 环境列表展示：环境名称、环境配置、CPU、内存、磁盘、状态、进入/删除
+- 同一个页面下方展示所有平台容器，包括集群节点和可视化容器
+- 集群详情仍可查看节点、IP、端口、资源、日志、终端和环境检查
 
 ### 4. Web 在线终端
 
@@ -124,14 +103,12 @@ GitHub 仓库：<https://github.com/DropMySql/swy-bigdata-training>
 
 ### 6. 可视化容器
 
-- 可视化容器统一归入“容器管理”，不再单独一个模块或页签
-- 创建时只需选择管理员预设的可视化镜像，不再手动关联集群
-- 内部端口、健康检查路径由管理员在镜像配置中预设
-- 容器列表显示“可视化”标识、健康状态和访问地址
-- 创建后直接出现在容器列表，可查看日志、资源、启停、删除
-- 真实 HTTP 健康检查
-- 通过 Nginx 反向代理访问：`/visual/{serviceId}/`
-- 平台不假设 question 内部端口或 API 路径，全部由管理员在镜像配置中预设
+- 可视化容器不再单独一个页面/页签，统一在“容器管理”中创建
+- 在同一个“新建实训环境”下拉中勾选 QUESTION 类镜像即可
+- 不要求选择实训集群；内部端口、健康检查路径由管理员在镜像配置中预设
+- 创建后直接出现在容器列表，带“可视化”标识、健康状态和访问地址
+- 支持启动、停止、重启、日志、资源、删除
+- 删除容器会同步删除服务记录和 Nginx 配置
 
 ### 7. 环境配置中心
 
@@ -531,7 +508,7 @@ Nginx 配置包含 WebSocket Upgrade、`X-Forwarded-Prefix`、长连接超时和
 | --- | --- |
 | 镜像名称 / Tag | 平台逻辑引用；可由自动识别更新实际 `resolvedName` |
 | 用途 | BIGDATA / PRACTICE / QUESTION |
-| 默认节点角色 | 例如 MASTER/WORKER；预装模式创建时可覆盖 |
+| 默认节点角色 | 例如 MASTER/WORKER；新建实训环境时自动使用 |
 | 启动命令 | 覆盖镜像默认 Cmd；不经过 shell 执行，按参数拆分 |
 | 描述 | 说明镜像实际用途 |
 
@@ -581,8 +558,8 @@ Nginx 配置包含 WebSocket Upgrade、`X-Forwarded-Prefix`、长连接超时和
 
 - MySQL 5.7 初始化、12 张表、种子数据
 - 7 个预置镜像自动识别（含 `bigdata1_images` 别名映射）
-- 模式 B 练习集群：3 个 CentOS 容器、专属网络、主机名、DNS、SSH 互信、CPU/内存限制、端口映射、命名卷
-- 模式 A 预装集群：3 个 bigdata 容器、可配置角色、启动命令覆盖
+- 练习环境：3 个 CentOS 容器、专属网络、主机名、DNS、SSH 互信、CPU/内存限制、端口映射、命名卷
+- 预装环境：3 个 bigdata 容器、按镜像配置自动使用角色和启动命令
 - 环境检查：真实显示 `java/hadoop/spark-submit/hive` 缺失，`sshd` 监听
 - Web 终端：xterm.js 输入 `hostname` 返回 `master`，学生账号可进入授权集群
 - 学生隔离：学生无法访问未分配集群（403）、无法访问镜像/用户管理接口（403）
@@ -595,19 +572,21 @@ Nginx 配置包含 WebSocket Upgrade、`X-Forwarded-Prefix`、长连接超时和
 - 环境配置：7 个镜像预设读取、修改 CPU/内存/磁盘、创建集群自动带入
 - 磁盘配额：当前测试机 overlay2 不支持 `storage-opt size`，平台降级并记录“磁盘配额未强制”，集群仍正常运行
 - 容器/可视化合并：容器管理只有一个列表，可视化容器直接勾选镜像创建，不再单独展示或关联集群
-- 教师权限：教师创建集群只选镜像；实测提交 8 核/16 GB/500 GB/自定义启动命令，后端最终仍使用管理员预设 1 核/1 GB/10 GB/镜像启动命令
-- 前端 Playwright 冒烟：登录、工作台、镜像、集群、创建集群弹窗、任务、终端、容器/可视化、环境配置、用户、日志、设置
+- 合并入口：管理员/教师都只有“容器管理”菜单，新建实训环境使用“环境名称 + 多选环境配置”；不再有集群管理菜单和模式切换
+- 教师权限：教师创建环境不出现 CPU/内存/磁盘等输入；实测提交 8 核/16 GB/500 GB/自定义启动命令，后端最终仍使用管理员预设 1 核/1 GB/10 GB/镜像启动命令
+- 前端 Playwright 冒烟：登录、工作台、镜像、容器/环境创建弹窗、任务、终端、可视化容器、环境配置、用户、日志、设置
 - Docker Compose 全栈部署：`bigdata-mysql`、`bigdata-backend`、`bigdata-nginx` 正常运行
 
-![创建集群](docs/screenshots/create-cluster.png)
 
 ![环境配置中心](docs/screenshots/environment.png)
 
 ![镜像别名与纳管](docs/screenshots/image-register.png)
 
-![教师创建集群](docs/screenshots/teacher-create.png)
+![容器管理合并](docs/screenshots/merge-final.png)
 
-![创建可视化容器](docs/screenshots/visual-create.png)
+![新建实训环境](docs/screenshots/merge-create.png)
+
+![可视化容器选择](docs/screenshots/merge-visual.png)
 
 
 复测方法见 [docs/TEST.md](docs/TEST.md)。

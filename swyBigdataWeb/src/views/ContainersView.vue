@@ -3,19 +3,64 @@
     <div v-if="!embedded" class="page-head">
       <div>
         <h2>容器管理</h2>
-        <p>统一查看集群节点容器和可视化容器。可视化容器直接选择镜像创建，CPU/内存/端口/健康检查等参数由管理员在镜像配置中预设。</p>
+        <p>实训环境和可视化容器统一管理。新建时只需填写环境名称并勾选管理员预设的环境配置，CPU/内存/磁盘/端口等参数全部自动带入。</p>
       </div>
       <div class="page-actions">
-        <el-button :icon="Refresh" @click="load">刷新</el-button>
-        <el-button type="primary" :icon="Plus" @click="openVisualCreate">创建可视化容器</el-button>
+        <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
+        <el-button type="primary" :icon="Plus" @click="openEnvironmentCreate">新建实训环境</el-button>
       </div>
     </div>
 
     <div v-if="embedded" class="toolbar" style="margin-bottom: 12px">
       <span class="muted">平台创建的 Docker 容器</span>
       <span class="spacer"></span>
-      <el-button :icon="Refresh" @click="load">刷新</el-button>
-      <el-button type="primary" :icon="Plus" @click="openVisualCreate">创建可视化容器</el-button>
+      <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
+      <el-button type="primary" :icon="Plus" @click="openEnvironmentCreate">新建实训环境</el-button>
+    </div>
+
+    <div class="card card-pad section-gap" style="margin-bottom: 16px">
+      <div class="toolbar" style="margin-bottom: 10px">
+        <div>
+          <h3 class="card-title">个人实验环境</h3>
+          <span class="muted" style="font-size: 12px">每个环境由勾选的镜像组成，资源和角色由管理员预设</span>
+        </div>
+        <span class="spacer"></span>
+        <el-tag effect="plain">共 {{ environmentTotal }} 个环境</el-tag>
+      </div>
+      <el-table :data="environments" v-loading="environmentLoading" empty-text="暂无实训环境">
+        <el-table-column label="环境名称" min-width="180">
+          <template #default="{ row }">
+            <div style="font-weight: 600">{{ row.clusterName }}</div>
+            <div class="mono muted" style="font-size: 11px">{{ row.clusterCode }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="环境配置" min-width="240">
+          <template #default="{ row }">
+            <el-tag v-for="alias in row.imageAliases || []" :key="alias" size="small" type="primary" effect="plain" style="margin: 2px 6px 2px 0">{{ alias }}</el-tag>
+            <span v-if="!row.imageAliases || row.imageAliases.length === 0" class="muted">{{ row.nodeCount }} 个节点</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="CPU" width="90">
+          <template #default="{ row }">{{ row.cpuLimit ?? '-' }} 核</template>
+        </el-table-column>
+        <el-table-column label="内存" width="110">
+          <template #default="{ row }">{{ formatMemory(row.memoryLimitMb) }}</template>
+        </el-table-column>
+        <el-table-column label="磁盘" width="100">
+          <template #default="{ row }">{{ row.diskTotalGb ?? '-' }} GB</template>
+        </el-table-column>
+        <el-table-column label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="statusTagType(row.status)">{{ clusterStatusLabels[row.status] || row.status }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="130" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="router.push(`/clusters/${row.id}`)">进入</el-button>
+            <el-button link type="danger" @click="removeEnvironment(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
 
     <div class="card card-pad">
@@ -34,16 +79,16 @@
       </div>
 
       <el-table :data="containers" v-loading="loading" empty-text="暂无平台容器">
-        <el-table-column label="容器" min-width="230">
+        <el-table-column label="容器" min-width="210">
           <template #default="{ row }">
             <div style="font-weight: 600">{{ row.name }}</div>
             <div class="mono muted" style="font-size: 11px">{{ row.shortId }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="镜像" min-width="190" show-overflow-tooltip>
+        <el-table-column label="镜像" min-width="150" show-overflow-tooltip>
           <template #default="{ row }"><span class="mono">{{ row.image }}</span></template>
         </el-table-column>
-        <el-table-column label="归属" min-width="180">
+        <el-table-column label="归属" min-width="150">
           <template #default="{ row }">
             <el-tag v-if="row.clusterId" size="small" type="primary" effect="plain">集群 #{{ row.clusterId }}</el-tag>
             <el-tag v-if="row.nodeName" size="small" style="margin-left: 6px">{{ row.nodeName }}</el-tag>
@@ -51,7 +96,7 @@
             <span v-if="row.serviceName" class="muted" style="margin-left: 6px">{{ row.serviceName }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="可视化访问" width="170">
+        <el-table-column label="可视化访问" width="140">
           <template #default="{ row }">
             <template v-if="row.serviceId">
               <a v-if="row.proxyUrl" :href="row.proxyUrl" target="_blank" rel="noopener">打开可视化</a>
@@ -61,7 +106,7 @@
             <span v-else class="muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="端口" min-width="150">
+        <el-table-column label="端口" width="100">
           <template #default="{ row }">
             <span v-if="row.ports && Object.keys(row.ports).length" class="mono" style="font-size: 12px">
               <span v-for="(host, port) in row.ports" :key="port">{{ port }} → {{ host || '随机' }}<br /></span>
@@ -69,15 +114,12 @@
             <span v-else class="muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }">
             <el-tag size="small" :type="row.running ? 'success' : 'info'">{{ row.state }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" width="150">
-          <template #default="{ row }">{{ formatDate(row.created) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="330" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">详情</el-button>
             <el-button link type="primary" @click="openLogs(row)">日志</el-button>
@@ -162,57 +204,72 @@
       <el-button class="section-gap" :icon="Refresh" @click="loadStats">刷新</el-button>
     </el-drawer>
 
-    <el-dialog v-model="visualVisible" title="创建可视化容器" width="620px" :close-on-click-modal="false">
+    <el-dialog v-model="envVisible" title="新建实训环境" width="720px" :close-on-click-modal="false">
       <el-form label-width="110px">
-        <el-form-item label="可视化镜像" required>
-          <el-select v-model="visualForm.imageId" placeholder="选择管理员预设的可视化镜像" style="width: 100%" @change="onVisualImageChange">
-            <el-option
-              v-for="image in visualImages"
-              :key="image.id"
-              :label="`${image.displayName || image.repository} · ${image.reference}`"
-              :value="image.id"
-              :disabled="image.existsStatus !== 1"
-            />
+        <el-form-item label="环境名称" required>
+          <el-input v-model="envForm.name" maxlength="64" placeholder="例如 hadoop-lab-01" />
+        </el-form-item>
+        <el-form-item label="环境配置" required>
+          <el-select
+            v-model="envForm.selected"
+            multiple
+            filterable
+            collapse-tags
+            collapse-tags-tooltip
+            placeholder="请选择环境配置"
+            style="width: 100%"
+          >
+            <el-option-group v-if="practiceOptions.length" label="平台搭建">
+              <el-option
+                v-for="image in practiceOptions"
+                :key="image.id"
+                :label="image.displayName || image.repository"
+                :value="image.reference"
+                :disabled="image.existsStatus !== 1"
+              />
+            </el-option-group>
+            <el-option-group v-if="bigdataOptions.length" label="已部署好的集群">
+              <el-option
+                v-for="image in bigdataOptions"
+                :key="image.id"
+                :label="image.displayName || image.repository"
+                :value="image.reference"
+                :disabled="image.existsStatus !== 1"
+              />
+            </el-option-group>
+            <el-option-group v-if="questionOptions.length" label="数据可视化">
+              <el-option
+                v-for="image in questionOptions"
+                :key="image.id"
+                :label="image.displayName || image.repository"
+                :value="image.reference"
+                :disabled="image.existsStatus !== 1"
+              />
+            </el-option-group>
           </el-select>
         </el-form-item>
-        <el-form-item label="容器名称" required>
-          <el-input v-model="visualForm.serviceName" maxlength="64" placeholder="例如 question-demo" />
+        <el-form-item label="说明">
+          <el-input v-model="envForm.description" type="textarea" :rows="2" maxlength="500" />
         </el-form-item>
-        <el-form-item label="宿主机端口">
-          <el-input-number v-model="visualForm.hostPort" :min="1" :max="65535" controls-position="right" style="width: 100%" placeholder="留空自动分配" />
-        </el-form-item>
-        <el-form-item v-if="selectedVisualImage" label="预设参数">
-          <div class="muted">
-            内部端口：{{ selectedVisualImage.serviceInternalPort || '未配置' }}，
-            健康检查路径：{{ selectedVisualImage.serviceHealthPath || '未配置' }}
-          </div>
-        </el-form-item>
+        <el-alert
+          :type="selectedMixed ? 'warning' : 'info'"
+          :closable="false"
+          show-icon
+          :title="selectionHint"
+        />
       </el-form>
-      <el-alert
-        v-if="selectedVisualImage && (!selectedVisualImage.serviceInternalPort || !selectedVisualImage.serviceHealthPath)"
-        type="warning"
-        :closable="false"
-        show-icon
-        title="该镜像缺少内部端口或健康检查路径，请管理员先在镜像配置中预设。"
-        style="margin-bottom: 12px"
-      />
-      <el-alert
-        v-else
-        type="info"
-        :closable="false"
-        show-icon
-        title="创建后直接出现在容器列表中，可打开访问地址；不需要单独关联实训集群。"
-      />
       <template #footer>
-        <el-button @click="visualVisible = false">取消</el-button>
-        <el-button type="primary" :loading="creatingVisual" :disabled="!canCreateVisual" @click="createVisual">创建</el-button>
+        <el-button @click="envVisible = false">取消</el-button>
+        <el-button type="primary" :loading="envCreating" :disabled="!canCreateEnv" @click="createEnvironment">确定</el-button>
       </template>
     </el-dialog>
+
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
@@ -227,10 +284,12 @@ import {
 } from '@/api/containers'
 import { listPresets } from '@/api/images'
 import { createService } from '@/api/services'
-import type { ContainerDetail, ContainerStats, ContainerVO, Id, ImageVO } from '@/types'
-import { formatBytes, formatDate } from '@/utils/format'
+import { createCluster, deleteCluster, pageClusters } from '@/api/clusters'
+import type { ClusterVO, ContainerDetail, ContainerStats, ContainerVO, ImageVO } from '@/types'
+import { clusterStatusLabels, formatBytes, formatMemory, statusTagType } from '@/utils/format'
 
 defineProps<{ embedded?: boolean }>()
+const router = useRouter()
 
 const loading = ref(false)
 const containers = ref<ContainerVO[]>([])
@@ -249,58 +308,98 @@ const logTail = ref(300)
 const statsVisible = ref(false)
 const stats = ref<ContainerStats | null>(null)
 
-const visualVisible = ref(false)
-const creatingVisual = ref(false)
-const visualImages = ref<ImageVO[]>([])
-const visualForm = reactive({
-  imageId: '' as Id,
-  serviceName: '',
-  hostPort: undefined as number | undefined
+const environments = ref<ClusterVO[]>([])
+const environmentTotal = ref(0)
+const environmentLoading = ref(false)
+const envVisible = ref(false)
+const envCreating = ref(false)
+const envImages = ref<ImageVO[]>([])
+const envForm = reactive({
+  name: '',
+  selected: [] as string[],
+  description: ''
 })
 
-const selectedVisualImage = computed(() => visualImages.value.find((image) => image.id === visualForm.imageId))
-const canCreateVisual = computed(() => Boolean(selectedVisualImage.value
-  && selectedVisualImage.value.serviceInternalPort
-  && selectedVisualImage.value.serviceHealthPath
-  && visualForm.serviceName.trim()))
+const practiceOptions = computed(() => envImages.value.filter((image) => image.purpose === 'PRACTICE'))
+const bigdataOptions = computed(() => envImages.value.filter((image) => image.purpose === 'BIGDATA'))
+const questionOptions = computed(() => envImages.value.filter((image) => image.purpose === 'QUESTION'))
+const selectedEnvImages = computed(() => envImages.value.filter((image) => envForm.selected.includes(image.reference)))
+const selectedQuestionOnly = computed(() => selectedEnvImages.value.length > 0
+  && selectedEnvImages.value.every((image) => image.purpose === 'QUESTION'))
+const selectedMixed = computed(() => selectedEnvImages.value.some((image) => image.purpose === 'QUESTION')
+  && selectedEnvImages.value.some((image) => image.purpose !== 'QUESTION'))
+const selectionHint = computed(() => {
+  if (envForm.selected.length === 0) return '请选择环境配置'
+  if (selectedMixed.value) return '可视化镜像不能与实训镜像混选'
+  if (selectedQuestionOnly.value) return `将创建 ${selectedEnvImages.value.length} 个可视化容器，不关联实训集群`
+  return `将创建 ${selectedEnvImages.value.length} 个节点的实训环境，资源使用管理员预设`
+})
+const canCreateEnv = computed(() => Boolean(envForm.name.trim() && envForm.selected.length > 0 && !selectedMixed.value))
 
-function onVisualImageChange() {
-  const image = selectedVisualImage.value
-  if (image && !visualForm.serviceName.trim()) {
-    visualForm.serviceName = image.displayName || image.repository
-  }
-}
-
-async function openVisualCreate() {
-  visualImages.value = await listPresets('QUESTION')
-  if (visualImages.value.length === 0) {
-    ElMessage.warning('暂无可视化镜像，请联系管理员配置')
-    return
-  }
-  visualForm.imageId = ''
-  visualForm.serviceName = ''
-  visualForm.hostPort = undefined
-  visualVisible.value = true
-}
-
-async function createVisual() {
-  const image = selectedVisualImage.value
-  if (!image || !canCreateVisual.value) return
-  creatingVisual.value = true
+async function loadEnvironments() {
+  environmentLoading.value = true
   try {
-    await createService({
-      serviceName: visualForm.serviceName.trim(),
-      imageName: image.repository,
-      imageTag: image.tag,
-      hostPort: visualForm.hostPort,
-      clusterIds: []
-    })
-    ElMessage.success('可视化容器已创建')
-    visualVisible.value = false
-    await load()
+    const result = await pageClusters({ page: 1, size: 100 })
+    environments.value = result.records
+    environmentTotal.value = result.total
   } finally {
-    creatingVisual.value = false
+    environmentLoading.value = false
   }
+}
+
+async function openEnvironmentCreate() {
+  envImages.value = await listPresets()
+  envForm.name = ''
+  envForm.selected = []
+  envForm.description = ''
+  envVisible.value = true
+}
+
+async function createEnvironment() {
+  if (!canCreateEnv.value) return
+  envCreating.value = true
+  try {
+    const images = selectedEnvImages.value
+    if (images.every((image) => image.purpose === 'QUESTION')) {
+      for (let i = 0; i < images.length; i++) {
+        const image = images[i]
+        await createService({
+          serviceName: images.length === 1 ? envForm.name.trim() : `${envForm.name.trim()}-${i + 1}`,
+          imageName: image.repository,
+          imageTag: image.tag,
+          clusterIds: []
+        })
+      }
+      ElMessage.success('可视化容器已创建')
+      envVisible.value = false
+      await Promise.all([loadEnvironments(), load()])
+      return
+    }
+    const nodes = images.map((image, index) => ({
+      nodeName: `node-${index + 1}`,
+      imageName: image.repository,
+      imageTag: image.tag
+    }))
+    await createCluster({
+      clusterName: envForm.name.trim(),
+      mode: 'PREINSTALLED',
+      description: envForm.description,
+      sshTrust: true,
+      nodes
+    })
+    ElMessage.success('实训环境已创建')
+    envVisible.value = false
+    await Promise.all([loadEnvironments(), load()])
+  } finally {
+    envCreating.value = false
+  }
+}
+
+async function removeEnvironment(row: ClusterVO) {
+  await ElMessageBox.confirm(`确定删除实训环境“${row.clusterName}”吗？集群容器和网络会删除，命名数据卷保留。`, '删除环境', { type: 'warning' })
+  await deleteCluster(row.id)
+  ElMessage.success('实训环境已删除')
+  await Promise.all([loadEnvironments(), load()])
 }
 
 async function load() {
@@ -368,5 +467,9 @@ async function remove(row: ContainerVO) {
   await load()
 }
 
-onMounted(load)
+async function loadAll() {
+  await Promise.all([loadEnvironments(), load()])
+}
+
+onMounted(loadAll)
 </script>

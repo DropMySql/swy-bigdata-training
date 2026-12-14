@@ -363,6 +363,23 @@ public class ImageService {
         return image;
     }
 
+    public String aliasOf(String repository, String tag) {
+        if (!StringUtils.hasText(repository)) {
+            return repository;
+        }
+        String reference = repository + ":" + (StringUtils.hasText(tag) ? tag : "latest");
+        List<BigdataImage> configs = imageMapper.selectList(new LambdaQueryWrapper<BigdataImage>());
+        for (BigdataImage config : configs) {
+            String resolved = config.getResolvedName();
+            String logical = config.getImageName() + ":" + config.getImageTag();
+            if (reference.equals(resolved) || reference.equals(logical)
+                    || repository.equals(config.getImageName())) {
+                return StringUtils.hasText(config.getDisplayName()) ? config.getDisplayName() : repository;
+            }
+        }
+        return repository;
+    }
+
     public BigdataImage requireConfig(Long id) {
         BigdataImage config = imageMapper.selectById(id);
         if (config == null) {

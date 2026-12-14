@@ -21,6 +21,8 @@ public class ClusterVO {
     private Integer runningNodeCount;
     private BigDecimal cpuLimit;
     private Integer memoryLimitMb;
+    private Integer diskTotalGb;
+    private java.util.List<String> imageAliases;
     private Integer sshTrust;
     private String errorMessage;
     private LocalDateTime startTime;

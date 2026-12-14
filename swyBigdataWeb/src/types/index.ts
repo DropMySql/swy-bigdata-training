@@ -112,6 +112,8 @@ export interface ClusterVO {
   runningNodeCount?: number
   cpuLimit?: number
   memoryLimitMb?: number
+  diskTotalGb?: number
+  imageAliases?: string[]
   sshTrust?: number
   errorMessage?: string
   startTime?: string
