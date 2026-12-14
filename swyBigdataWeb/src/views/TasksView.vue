@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>实训任务</h2>
-        <p>轻量化任务管理：关联实训集群、分配学生、查看进度与结束任务。学生只能看到分配给自己的任务。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>

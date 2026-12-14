@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>工作台</h2>
-        <p>{{ greeting }}，这里是平台真实运行状态与实训资源概览。</p>
       </div>
       <div class="page-actions">
         <el-tag :type="data?.dockerConnected ? 'success' : 'danger'" effect="dark" round>
@@ -91,7 +90,7 @@
 
     <div class="section-gap" style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-top: 16px" v-if="auth.role !== 'STUDENT'">
       <div class="card card-pad">
-        <h3 class="card-title">最近集群 <span class="sub">按创建时间</span></h3>
+        <h3 class="card-title">最近集群</h3>
         <el-table :data="recentClusters" size="small" empty-text="暂无集群">
           <el-table-column prop="clusterName" label="集群" min-width="130" show-overflow-tooltip />
           <el-table-column prop="mode" label="模式" width="120">
@@ -113,7 +112,7 @@
         </el-table>
       </div>
       <div v-if="!auth.hasRole('ADMIN')" class="card card-pad">
-        <h3 class="card-title">最近任务 <span class="sub">按创建时间</span></h3>
+        <h3 class="card-title">最近任务</h3>
         <el-table :data="recentTasks" size="small" empty-text="暂无任务">
           <el-table-column prop="taskName" label="任务" min-width="130" show-overflow-tooltip />
           <el-table-column prop="clusterName" label="集群" min-width="110" show-overflow-tooltip />

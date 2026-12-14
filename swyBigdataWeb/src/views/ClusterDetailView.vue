@@ -10,7 +10,6 @@
             {{ modeLabels[cluster.mode] || cluster.mode }}
           </el-tag>
         </div>
-        <p style="margin-left: 48px">{{ cluster?.description || '查看节点、网络、日志、资源与环境检查。' }}</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>

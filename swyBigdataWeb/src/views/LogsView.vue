@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>操作日志</h2>
-        <p>记录集群创建、容器操作、任务分配、镜像删除等重要动作。教师仅能查看自己的操作记录。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>

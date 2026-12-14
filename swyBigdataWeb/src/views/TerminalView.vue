@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>在线终端</h2>
-        <p>通过 WebSocket + Docker Exec 进入授权节点。终端票据一次性有效，会话受空闲超时与最大并发限制。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="loadNodes">刷新节点</el-button>

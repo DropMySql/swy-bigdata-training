@@ -12,6 +12,8 @@ GitHub 仓库：<https://github.com/DropMySql/swy-bigdata-training>
 
 > 本文档中的所有"已实现"功能都连接真实后端与 Docker API，不使用模拟数据。镜像内部是否安装 Hadoop、Spark、Hive、JDK，平台通过容器内实际命令检查后如实展示，不替镜像"假装"环境。详见 [实际镜像检查结果](#实际镜像检查结果重要)。
 
+![登录](docs/screenshots/login.png)
+
 ![工作台](docs/screenshots/dashboard.png)
 
 ## 目录

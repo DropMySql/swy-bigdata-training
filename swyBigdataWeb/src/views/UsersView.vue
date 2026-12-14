@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>用户管理</h2>
-        <p>管理系统用户与三种角色：管理员、教师、学生。删除用户前会检查其负责的运行中集群。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>

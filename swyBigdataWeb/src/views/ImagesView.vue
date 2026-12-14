@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>镜像管理</h2>
-        <p>自动识别本地 Docker 镜像与七个预置镜像，配置镜像用途、节点角色与启动命令；删除前会检查容器与平台引用。</p>
       </div>
       <div class="page-actions">
         <el-button v-if="isAdmin" :icon="Refresh" :loading="detecting" @click="detect">识别本地镜像</el-button>

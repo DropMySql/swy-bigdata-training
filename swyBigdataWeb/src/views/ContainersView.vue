@@ -3,7 +3,6 @@
     <div v-if="!embedded" class="page-head">
       <div>
         <h2>容器管理</h2>
-        <p>实训环境和可视化容器统一管理。新建时只需填写环境名称并勾选管理员预设的环境配置，CPU/内存/磁盘/端口等参数全部自动带入。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
@@ -12,7 +11,6 @@
     </div>
 
     <div v-if="embedded" class="toolbar" style="margin-bottom: 12px">
-      <span class="muted">平台创建的 Docker 容器</span>
       <span class="spacer"></span>
       <el-button :icon="Refresh" @click="loadAll">刷新</el-button>
       <el-button type="primary" :icon="Plus" @click="openEnvironmentCreate">新建实训环境</el-button>
@@ -20,10 +18,7 @@
 
     <div class="card card-pad section-gap" style="margin-bottom: 16px">
       <div class="toolbar" style="margin-bottom: 10px">
-        <div>
-          <h3 class="card-title">个人实验环境</h3>
-          <span class="muted" style="font-size: 12px">每个环境由勾选的镜像组成，资源和角色由管理员预设</span>
-        </div>
+        <h3 class="card-title">个人实验环境</h3>
         <span class="spacer"></span>
         <el-tag effect="plain">共 {{ environmentTotal }} 个环境</el-tag>
       </div>

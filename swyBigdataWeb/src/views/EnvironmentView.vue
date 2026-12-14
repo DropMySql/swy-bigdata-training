@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>环境配置中心</h2>
-        <p>为每个镜像预设创建实训环境时使用的 CPU 核心数、内存、磁盘容量和主机名。新建环境时自动带入，教师不能覆盖。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>

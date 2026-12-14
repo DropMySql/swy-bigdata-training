@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>系统设置</h2>
-        <p>管理平台展示名称、终端超时策略和任务默认值。Docker 地址、JWT 密钥等敏感配置只能通过环境变量修改。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>
