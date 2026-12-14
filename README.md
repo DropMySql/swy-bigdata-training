@@ -1,5 +1,7 @@
 # 轻量化大数据实训管理系统
 
+GitHub 仓库：<https://github.com/DropMySql/swy-bigdata-training>
+
 一套独立开发、可真实运行的轻量化大数据实训平台。它不做复杂教学管理，而是把 **Docker 集群编排、Linux 容器终端、大数据组件安装练习、question 可视化服务** 这几件真正有价值的事做好。
 
 - 后端：`swyBigdataSystem`（Java 8 / Spring Boot 2.7 / MyBatis-Plus / Spring Security / JWT / Docker Java / WebSocket）
@@ -312,7 +314,7 @@ npm run build
 仓库中已包含可直接使用的 `swyBigdataSystem/target/swy-bigdata-system.jar` 和 `deploy/nginx/html` 前端产物，因此正式服务器只需要 Docker：
 
 ```bash
-git clone <你的仓库地址> /opt/swybigdata
+git clone https://github.com/DropMySql/swy-bigdata-training.git /opt/swybigdata
 cd /opt/swybigdata/deploy
 cp .env.example .env
 vi .env
