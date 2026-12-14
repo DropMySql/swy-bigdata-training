@@ -1,0 +1,1 @@
+import{G as t}from"./index-CIGbK8pg.js";function e(){return t.get("/settings/harbor")}function a(r){return t.put("/settings/harbor",r)}function i(){return t.post("/settings/harbor/test")}function u(r,o,n){return t.post("/images/harbor/pull",{imageName:r,imageTag:o,project:n},{timeout:6e5})}export{e as g,u as p,a as s,i as t};

@@ -1,0 +1,37 @@
+# 构建产物
+**/target/
+**/node_modules/
+**/dist/
+.swybigdata-build/
+release/
+
+# 日志与运行时
+logs/
+*.log
+swyBigdataWeb/dev.log
+swyBigdataSystem/logs/
+*.pid
+.dev.pid
+
+# 本地/测试配置与凭据
+deploy/.env
+tools/.env.deploy
+tools/deploy-bundle.tar.gz
+tools/nginx-bundle.tar.gz
+tools/ui-shots/
+swyBigdataSystem/certs/*.crt
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# 临时文件
+.tmp/
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db

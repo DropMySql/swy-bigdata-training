@@ -1,0 +1,117 @@
+server:
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  tomcat:
+    uri-encoding: UTF-8
+    max-swallow-size: -1
+    connection-timeout: 20000
+
+spring:
+  application:
+    name: swy-bigdata-system
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/bigdata_training?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:bigdata123}
+    hikari:
+      minimum-idle: 3
+      maximum-pool-size: 15
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+    serialization:
+      write-dates-as-timestamps: false
+      fail-on-empty-beans: false
+    deserialization:
+      fail-on-unknown-properties: false
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.bigdata.training.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: assign_id
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      table-underline: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:c3d8f1a94b7e2c5d806f3a1e9b4c7d2f5a8e1b6c9d0f3a4b7c2e5d8f1a6b9c2e}
+    expiration-seconds: ${JWT_EXPIRES:28800}
+    issuer: swy-bigdata-training
+  docker:
+    host: ${DOCKER_HOST:unix:///var/run/docker.sock}
+    api-version: ${DOCKER_API_VERSION:1.41}
+    connect-timeout-seconds: 10
+    response-timeout-seconds: 120
+  terminal:
+    ticket-ttl-seconds: 60
+    idle-minutes: ${TERMINAL_IDLE_MINUTES:30}
+    max-sessions-per-user: 5
+    max-total-sessions: 50
+    max-duration-minutes: 240
+  nginx:
+    enabled: ${NGINX_ENABLED:true}
+    mode: ${NGINX_MODE:docker}
+    container-name: ${NGINX_CONTAINER:bigdata-nginx}
+    config-dir: ${NGINX_CONFIG_DIR:/etc/nginx/question.d}
+    host-config-dir: ${NGINX_HOST_CONFIG_DIR:/etc/nginx/question.d}
+    binary: ${NGINX_BINARY:nginx}
+    public-prefix: /visual
+    reload: true
+  monitor:
+    disk-path: ${MONITOR_DISK_PATH:/}
+  question:
+    health-host: ${QUESTION_HEALTH_HOST:}
+    health-connect-timeout-seconds: 3
+    health-read-timeout-seconds: 3
+    platform-network: ${PLATFORM_NETWORK:bigdata-platform}
+  cluster:
+    max-nodes: 6
+    min-cpu: 0.1
+    max-cpu: 8
+    min-memory-mb: 128
+    max-memory-mb: 16384
+    max-total-memory-mb: 24576
+    volume-prefix: bd
+  platform:
+    name: ${PLATFORM_NAME:轻量化大数据实训管理系统}
+    version: 1.0.0
+    default-page-size: 10
+    max-page-size: 100
+    public-host: ${PUBLIC_HOST:}
+
+logging:
+  level:
+    root: INFO
+    com.bigdata.training: INFO
+    com.github.dockerjava: WARN
+  file:
+    name: ${LOG_FILE:logs/swy-bigdata-system.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 20MB
+      max-history: 14
+      total-size-cap: 500MB
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{40} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{40} - %msg%n"
