@@ -307,6 +307,20 @@ npm run build
 # dist/ 交给 Nginx，参考 deploy/nginx/
 ```
 
+## 从 Git 仓库直接拉取部署
+
+仓库中已包含可直接使用的 `swyBigdataSystem/target/swy-bigdata-system.jar` 和 `deploy/nginx/html` 前端产物，因此正式服务器只需要 Docker：
+
+```bash
+git clone <你的仓库地址> /opt/swybigdata
+cd /opt/swybigdata/deploy
+cp .env.example .env
+vi .env
+docker compose up -d --build
+```
+
+> 日常开发重新构建 jar/前端后，需要重新 `git add -f swyBigdataSystem/target/swy-bigdata-system.jar` 并提交前端 `deploy/nginx/html`，否则仓库里仍是旧产物。
+
 ## Docker Compose 部署
 
 完整步骤见 [docs/DEPLOY.md](docs/DEPLOY.md)。最短路径：
