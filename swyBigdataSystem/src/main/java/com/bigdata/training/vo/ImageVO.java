@@ -21,6 +21,8 @@ public class ImageVO {
     private String description;
     private String startupCommand;
 
+    private String defaultHostname;
+
     private Integer serviceInternalPort;
 
     private String serviceHealthPath;

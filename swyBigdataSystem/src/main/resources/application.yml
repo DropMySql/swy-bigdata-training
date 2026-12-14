@@ -32,8 +32,8 @@ spring:
       fail-on-unknown-properties: false
   servlet:
     multipart:
-      max-file-size: 20MB
-      max-request-size: 20MB
+      max-file-size: 60MB
+      max-request-size: 60MB
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -54,6 +54,7 @@ mybatis-plus:
       table-underline: true
 
 app:
+  upload-dir: ${UPLOAD_DIR:./uploads}
   jwt:
     secret: ${JWT_SECRET:c3d8f1a94b7e2c5d806f3a1e9b4c7d2f5a8e1b6c9d0f3a4b7c2e5d8f1a6b9c2e}
     expiration-seconds: ${JWT_EXPIRES:28800}

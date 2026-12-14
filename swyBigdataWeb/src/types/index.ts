@@ -43,6 +43,7 @@ export interface ImageVO {
   preset?: number
   description?: string
   startupCommand?: string
+  defaultHostname?: string | null
   serviceInternalPort?: number | null
   serviceHealthPath?: string | null
   defaultCpu?: number
@@ -166,6 +167,17 @@ export interface ClusterDetail extends ClusterVO {
   services: ServiceBrief[]
   dockerConnected: boolean
   dockerMessage?: string
+}
+
+export interface TaskFile {
+  id: Id
+  taskId: Id
+  originalName: string
+  contentType?: string
+  fileSize: number
+  fileSizeText: string
+  uploaderName?: string
+  createTime?: string
 }
 
 export interface TaskVO {

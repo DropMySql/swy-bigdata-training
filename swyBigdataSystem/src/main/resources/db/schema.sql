@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS `bigdata_image` (
   `preset` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否预置镜像',
   `description` VARCHAR(500) DEFAULT NULL,
   `startup_command` VARCHAR(500) DEFAULT NULL COMMENT '覆盖镜像启动 Cmd，空则用镜像默认值',
+  `default_hostname` VARCHAR(63) DEFAULT NULL COMMENT '创建环境时预设主机名',
   `service_internal_port` INT(11) DEFAULT NULL COMMENT '可视化镜像预设内部端口',
   `service_health_path` VARCHAR(255) DEFAULT NULL COMMENT '可视化镜像预设健康检查路径',
   `default_cpu` DECIMAL(4,2) NOT NULL DEFAULT 1.00 COMMENT '环境配置中心：预设 CPU 核数',
@@ -230,7 +231,22 @@ CREATE TABLE IF NOT EXISTS `bigdata_service_cluster` (
   KEY `idx_bigdata_service_cluster_cluster` (`cluster_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='可视化服务关联多个集群';
 
--- 11. 操作日志表
+-- 11. 任务资料附件
+CREATE TABLE IF NOT EXISTS `bigdata_task_file` (
+  `id` BIGINT(20) NOT NULL COMMENT '主键',
+  `task_id` BIGINT(20) NOT NULL COMMENT '任务 ID',
+  `original_name` VARCHAR(255) NOT NULL COMMENT '原始文件名',
+  `stored_name` VARCHAR(255) NOT NULL COMMENT '存储文件名',
+  `content_type` VARCHAR(100) DEFAULT NULL COMMENT 'MIME 类型',
+  `file_size` BIGINT(20) NOT NULL DEFAULT 0 COMMENT '文件大小',
+  `uploader_id` BIGINT(20) DEFAULT NULL COMMENT '上传人',
+  `uploader_name` VARCHAR(50) DEFAULT NULL COMMENT '上传人名称',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_task_file_task` (`task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='实训任务资料附件';
+
+-- 12. 操作日志表
 CREATE TABLE IF NOT EXISTS `bigdata_operation_log` (
   `id` BIGINT(20) NOT NULL,
   `user_id` BIGINT(20) DEFAULT NULL,
@@ -255,7 +271,7 @@ CREATE TABLE IF NOT EXISTS `bigdata_operation_log` (
   KEY `idx_bigdata_log_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志';
 
--- 12. 系统配置表
+-- 13. 系统配置表
 CREATE TABLE IF NOT EXISTS `sys_config` (
   `id` BIGINT(20) NOT NULL,
   `config_key` VARCHAR(100) NOT NULL,

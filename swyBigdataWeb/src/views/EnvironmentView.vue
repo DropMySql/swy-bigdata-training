@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h2>环境配置中心</h2>
-        <p>为每个镜像预设创建集群时使用的 CPU 核心数、内存和磁盘容量。创建集群时会自动带入，也可以在节点上覆盖。</p>
+        <p>为每个镜像预设创建实训环境时使用的 CPU 核心数、内存、磁盘容量和主机名。新建环境时自动带入，教师不能覆盖。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>
@@ -48,17 +48,22 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="CPU 预设（核）" width="180">
+        <el-table-column label="预设主机名" width="150">
+          <template #default="{ row }">
+            <el-input v-model="row.defaultHostname" maxlength="63" placeholder="如 master" />
+          </template>
+        </el-table-column>
+        <el-table-column label="CPU 预设（核）" width="160">
           <template #default="{ row }">
             <el-input-number v-model="row.defaultCpu" :min="0.1" :max="8" :step="0.1" :precision="1" controls-position="right" style="width: 100%" />
           </template>
         </el-table-column>
-        <el-table-column label="内存预设（MB）" width="180">
+        <el-table-column label="内存预设（MB）" width="160">
           <template #default="{ row }">
             <el-input-number v-model="row.defaultMemoryMb" :min="128" :max="16384" :step="128" controls-position="right" style="width: 100%" />
           </template>
         </el-table-column>
-        <el-table-column label="磁盘预设（GB）" width="180">
+        <el-table-column label="磁盘预设（GB）" width="160">
           <template #default="{ row }">
             <el-input-number v-model="row.defaultDiskGb" :min="1" :max="500" controls-position="right" style="width: 100%" />
           </template>
@@ -123,7 +128,8 @@ async function save(row: ImageVO) {
     await updateEnvironmentPreset(row.id, {
       defaultCpu: Number(row.defaultCpu ?? 1),
       defaultMemoryMb: Number(row.defaultMemoryMb ?? 1024),
-      defaultDiskGb: Number(row.defaultDiskGb ?? 10)
+      defaultDiskGb: Number(row.defaultDiskGb ?? 10),
+      defaultHostname: row.defaultHostname || ''
     })
     ElMessage.success(`已保存 ${row.displayName || row.reference} 的环境预设`)
   } finally {

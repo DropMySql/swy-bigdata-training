@@ -97,6 +97,8 @@ GitHub 仓库：<https://github.com/DropMySql/swy-bigdata-training>
 - 分配学生
 - 查看任务详情、学生进度
 - 学生更新自己的进度
+- 教师上传任务书、环境说明等资料
+- 学生下载任务资料到 Windows
 - 教师/管理员更新指定学生进度
 - 查看任务进度（0-100）
 - 结束任务（结束后学生失去该集群终端访问权限）
@@ -112,8 +114,9 @@ GitHub 仓库：<https://github.com/DropMySql/swy-bigdata-training>
 
 ### 7. 环境配置中心
 
-- 为每个镜像预设 CPU 核心数、内存和磁盘容量
-- 创建集群时自动带入镜像预设；管理员可在节点上覆盖，教师不能
+- 为每个镜像预设 CPU 核心数、内存、磁盘容量和主机名
+- 新建实训环境时自动带入镜像预设；教师不能覆盖
+- 预设主机名会作为容器 hostname（例如 master / worker1 / slave1）
 - 预设范围：CPU 0.1-8 核、内存 128-16384 MB、磁盘 1-500 GB
 - 磁盘容量是否强制生效取决于 Docker 存储驱动；不支持 `storage-opt size` 时自动降级为记录预设，并在集群详情标记"磁盘配额未强制"
 
@@ -123,9 +126,9 @@ GitHub 仓库：<https://github.com/DropMySql/swy-bigdata-training>
 
 | 角色 | 权限 |
 | --- | --- |
-| 管理员 | 所有用户、镜像、集群、任务、服务、日志、系统设置 |
-| 教师 | 只选择镜像创建自己负责的集群；创建任务、分配学生、查看集群/任务状态、访问集群终端；创建可视化容器 |
-| 学生 | 查看分配给自己的任务、进入授权集群终端。可视化容器目前面向管理员/教师 |
+| 管理员 | 所有用户、镜像、容器/环境、可视化服务、环境配置、日志、系统设置；不显示实训任务功能 |
+| 教师 | 通过“容器管理 → 新建实训环境”多选镜像创建环境；创建任务、上传任务资料、分配学生、查看集群/任务状态；创建可视化容器 |
+| 学生 | 查看分配给自己的任务、下载任务资料、进入授权集群终端 |
 
 JWT 登录认证 + 方法级角色校验 + 资源归属校验。
 
@@ -501,6 +504,7 @@ Nginx 配置包含 WebSocket Upgrade、`X-Forwarded-Prefix`、长连接超时和
 | `MONITOR_DISK_PATH` | `/` | 工作台磁盘统计路径；Compose 中为 `/host` |
 | `PLATFORM_NAME` | 轻量化大数据实训管理系统 | 平台名称 |
 | `LOG_FILE` | `logs/swy-bigdata-system.log` | 日志文件 |
+| `UPLOAD_DIR` | `./uploads` | 任务资料存储目录；Compose 为 `/app/uploads` |
 
 ### 镜像配置项
 
@@ -578,7 +582,7 @@ Nginx 配置包含 WebSocket Upgrade、`X-Forwarded-Prefix`、长连接超时和
 - Docker Compose 全栈部署：`bigdata-mysql`、`bigdata-backend`、`bigdata-nginx` 正常运行
 
 
-![环境配置中心](docs/screenshots/environment.png)
+![环境配置中心](docs/screenshots/environment-hostname.png)
 
 ![镜像别名与纳管](docs/screenshots/image-register.png)
 
@@ -587,6 +591,8 @@ Nginx 配置包含 WebSocket Upgrade、`X-Forwarded-Prefix`、长连接超时和
 ![新建实训环境](docs/screenshots/merge-create.png)
 
 ![可视化容器选择](docs/screenshots/merge-visual.png)
+
+![任务资料](docs/screenshots/task-files.png)
 
 
 复测方法见 [docs/TEST.md](docs/TEST.md)。

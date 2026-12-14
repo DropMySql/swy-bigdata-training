@@ -27,6 +27,9 @@ public class ImageConfigRequest {
     @Size(max = 500, message = "启动命令不能超过 500 个字符")
     private String startupCommand;
 
+    @Size(max = 63, message = "主机名不能超过 63 个字符")
+    private String defaultHostname;
+
     @Min(value = 1, message = "可视化端口必须大于 0")
     @Max(value = 65535, message = "可视化端口不能大于 65535")
     private Integer serviceInternalPort;

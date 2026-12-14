@@ -3,6 +3,7 @@ package com.bigdata.training.dto;
 import lombok.Data;
 
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
 
 @Data
 public class EnvironmentPresetRequest {
@@ -15,4 +16,7 @@ public class EnvironmentPresetRequest {
 
     @NotNull(message = "磁盘预设不能为空")
     private Integer defaultDiskGb;
+
+    @Size(max = 63, message = "主机名不能超过 63 个字符")
+    private String defaultHostname;
 }

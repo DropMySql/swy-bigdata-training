@@ -129,6 +129,27 @@
           <el-descriptions-item label="描述" :span="2">{{ detail.taskDesc || '-' }}</el-descriptions-item>
         </el-descriptions>
 
+        <div class="section-gap">
+          <div class="toolbar" style="margin-bottom: 8px">
+            <h3 class="card-title">任务资料</h3>
+            <span class="spacer"></span>
+            <input ref="fileInput" type="file" style="display: none" @change="onFileSelected" />
+            <el-button v-if="!isStudent" type="primary" size="small" :loading="fileUploading" @click="triggerFileUpload">上传任务资料</el-button>
+          </div>
+          <el-table :data="taskFiles" size="small" empty-text="暂无任务资料">
+            <el-table-column prop="originalName" label="文件名" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="fileSizeText" label="大小" width="90" />
+            <el-table-column prop="uploaderName" label="上传人" width="110" />
+            <el-table-column label="操作" width="130">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="downloadFile(row)">下载</el-button>
+                <el-button v-if="!isStudent" link type="danger" @click="removeFile(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div class="muted" style="font-size: 12px; margin-top: 6px">支持 PDF、Office、压缩包、图片和文本，单文件不超过 50MB，学生可直接下载到 Windows。</div>
+        </div>
+
         <div class="page-actions section-gap" v-if="detail.status === 'RUNNING'">
           <el-button type="success" :icon="Monitor" @click="goCluster(detail)">进入关联集群</el-button>
           <el-button v-if="!isStudent" :icon="DataAnalysis" @click="router.push('/containers')">可视化容器</el-button>
@@ -204,8 +225,9 @@ import {
   updateTaskProgress
 } from '@/api/tasks'
 import { pageClusters } from '@/api/clusters'
+import { deleteTaskFile, downloadTaskFile, listTaskFiles, uploadTaskFile } from '@/api/tasks'
 import { useAuthStore } from '@/stores/auth'
-import type { ClusterVO, Id, TaskDetail, TaskUser, TaskVO, User } from '@/types'
+import type { ClusterVO, Id, TaskDetail, TaskFile, TaskUser, TaskVO, User } from '@/types'
 import {
   formatDate,
   modeLabels,
@@ -246,6 +268,9 @@ const assignUserIds = ref<Id[]>([])
 
 const detailVisible = ref(false)
 const detail = ref<TaskDetail | null>(null)
+const taskFiles = ref<TaskFile[]>([])
+const fileInput = ref<HTMLInputElement>()
+const fileUploading = ref(false)
 const studentProgress = ref(0)
 const myAssignment = computed<TaskUser | undefined>(() =>
   detail.value?.assignees?.find((item) => item.userId === auth.user?.id)
@@ -370,6 +395,7 @@ async function remove(row: TaskVO) {
 
 async function openDetail(row: TaskVO) {
   detail.value = await getTask(row.id)
+  taskFiles.value = await listTaskFiles(row.id)
   if (isStudent.value) {
     studentProgress.value = myAssignment.value?.progress || 0
   }
@@ -378,6 +404,46 @@ async function openDetail(row: TaskVO) {
 
 function goCluster(row: TaskVO | TaskDetail) {
   router.push({ path: '/terminal', query: { clusterId: String(row.clusterId) } })
+}
+
+function triggerFileUpload() {
+  fileInput.value?.click()
+}
+
+async function onFileSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file || !detail.value) return
+  fileUploading.value = true
+  try {
+    await uploadTaskFile(detail.value.id, file)
+    taskFiles.value = await listTaskFiles(detail.value.id)
+    ElMessage.success('任务资料已上传')
+  } finally {
+    fileUploading.value = false
+    input.value = ''
+  }
+}
+
+async function downloadFile(file: TaskFile) {
+  if (!detail.value) return
+  const blob = await downloadTaskFile(detail.value.id, file.id)
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = file.originalName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+async function removeFile(file: TaskFile) {
+  if (!detail.value) return
+  await ElMessageBox.confirm(`确定删除任务资料“${file.originalName}”吗？`, '删除任务资料', { type: 'warning' })
+  await deleteTaskFile(detail.value.id, file.id)
+  taskFiles.value = await listTaskFiles(detail.value.id)
+  ElMessage.success('任务资料已删除')
 }
 
 function openProgress(task: TaskDetail, target: TaskUser) {

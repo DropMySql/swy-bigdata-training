@@ -19,6 +19,9 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => {
     const body = response.data
+    if (response.config.responseType === 'blob') {
+      return body
+    }
     if (body && typeof body.code === 'number' && body.code !== 200) {
       ElMessage.error(body.message || '请求失败')
       return Promise.reject(new Error(body.message || '请求失败'))

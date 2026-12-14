@@ -222,6 +222,7 @@ public class ImageService {
         config.setNodeRole(ValidationUtils.optionalText(request.getNodeRole(), "节点角色", 32));
         config.setDescription(ValidationUtils.optionalText(request.getDescription(), "描述", 500));
         config.setStartupCommand(ValidationUtils.optionalText(request.getStartupCommand(), "启动命令", 500));
+        config.setDefaultHostname(ValidationUtils.optionalText(request.getDefaultHostname(), "默认主机名", 63));
         config.setServiceInternalPort(request.getServiceInternalPort());
         config.setServiceHealthPath(ValidationUtils.optionalText(request.getServiceHealthPath(), "健康检查路径", 255));
         config.setPreset(1);
@@ -273,6 +274,9 @@ public class ImageService {
         }
         if (request.getStartupCommand() != null) {
             config.setStartupCommand(ValidationUtils.optionalText(request.getStartupCommand(), "启动命令", 500));
+        }
+        if (request.getDefaultHostname() != null) {
+            config.setDefaultHostname(ValidationUtils.optionalText(request.getDefaultHostname(), "默认主机名", 63));
         }
         if (request.getServiceInternalPort() != null) {
             config.setServiceInternalPort(request.getServiceInternalPort());
@@ -548,6 +552,7 @@ public class ImageService {
         vo.setPreset(config.getPreset());
         vo.setDescription(config.getDescription());
         vo.setStartupCommand(config.getStartupCommand());
+        vo.setDefaultHostname(config.getDefaultHostname());
         vo.setServiceInternalPort(config.getServiceInternalPort());
         vo.setServiceHealthPath(config.getServiceHealthPath());
         vo.setDefaultCpu(config.getDefaultCpu());

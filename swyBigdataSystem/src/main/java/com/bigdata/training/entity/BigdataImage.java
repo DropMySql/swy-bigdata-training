@@ -51,6 +51,9 @@ public class BigdataImage implements Serializable {
     /** 镜像内启动命令覆盖，为空表示使用镜像默认 Cmd */
     private String startupCommand;
 
+    /** 创建环境时预设主机名 */
+    private String defaultHostname;
+
     /** 可视化镜像预设内部端口 */
     private Integer serviceInternalPort;
 

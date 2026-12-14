@@ -62,10 +62,12 @@ services:
       PLATFORM_NAME: ${PLATFORM_NAME:-轻量化大数据实训管理系统}
       TZ: Asia/Shanghai
       LOG_FILE: /app/logs/backend.log
+      UPLOAD_DIR: /app/uploads
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /:/host:ro
       - backend-logs:/app/logs
+      - backend-uploads:/app/uploads
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
     networks:
@@ -94,6 +96,8 @@ volumes:
     name: swybigdata-question-nginx
   backend-logs:
     name: swybigdata-backend-logs
+  backend-uploads:
+    name: swybigdata-backend-uploads
 
 networks:
   bigdata-platform:

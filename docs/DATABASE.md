@@ -77,6 +77,7 @@
 | default_cpu | DECIMAL(4,2) | 否 | 环境配置中心：预设 CPU 核数，默认 1.00 |
 | default_memory_mb | INT | 否 | 环境配置中心：预设内存 MB，默认 1024 |
 | default_disk_gb | INT | 否 | 环境配置中心：预设磁盘 GB，默认 10 |
+| default_hostname | VARCHAR(63) | 否 | 创建环境时预设主机名 |
 | service_internal_port | INT | 否 | 可视化镜像预设内部端口 |
 | service_health_path | VARCHAR(255) | 否 | 可视化镜像预设健康检查路径 |
 | size | BIGINT | 是 | 镜像大小（字节） |
@@ -231,7 +232,23 @@
 
 索引：`uk_bigdata_service_cluster(service_id, cluster_id)`、`idx_bigdata_service_cluster_cluster(cluster_id)`。
 
-## 11. bigdata_operation_log 操作日志
+## 11. bigdata_task_file 任务资料
+
+| 字段 | 类型 | 允许空 | 说明 |
+| --- | --- | --- | --- |
+| id | BIGINT | 否 | 主键 |
+| task_id | BIGINT | 否 | 任务 ID |
+| original_name | VARCHAR(255) | 否 | 原始文件名 |
+| stored_name | VARCHAR(255) | 否 | 服务端存储文件名（UUID） |
+| content_type | VARCHAR(100) | 是 | MIME 类型 |
+| file_size | BIGINT | 否 | 文件大小（字节） |
+| uploader_id | BIGINT | 是 | 上传教师 ID |
+| uploader_name | VARCHAR(50) | 是 | 上传人名称 |
+| create_time | DATETIME | 否 | 上传时间 |
+
+索引：`idx_task_file_task(task_id)`。文件正文存储在 `UPLOAD_DIR`（默认 `./uploads`，Compose 为 `/app/uploads`）。
+
+## 12. bigdata_operation_log 操作日志
 
 | 字段 | 类型 | 允许空 | 说明 |
 | --- | --- | --- | --- |
@@ -254,7 +271,7 @@
 
 索引：`idx_bigdata_log_user(user_id)`、`idx_bigdata_log_time(create_time)`、`idx_bigdata_log_module(module)`、`idx_bigdata_log_status(status)`。
 
-## 12. sys_config 系统配置
+## 13. sys_config 系统配置
 
 | 字段 | 类型 | 允许空 | 说明 |
 | --- | --- | --- | --- |
@@ -285,6 +302,19 @@ Docker 地址、JWT 密钥、数据库密码等敏感配置**不放在该表**�
 - 初始化脚本使用 `CREATE TABLE IF NOT EXISTS` 和 `INSERT IGNORE`，重复执行不会覆盖已修改密码。
 - 重新初始化需要清空 MySQL 数据卷（`docker volume rm swybigdata-mysql-data`），否则 `IF NOT EXISTS` 会跳过建表。
 
+
+## v1.3 迁移
+
+已有 v1.2 数据库执行：
+
+```bash
+mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.3.sql
+```
+
+新增：
+
+- `bigdata_image.default_hostname`
+- `bigdata_task_file` 表（任务书/环境说明等附件）
 
 ## v1.2 迁移
 

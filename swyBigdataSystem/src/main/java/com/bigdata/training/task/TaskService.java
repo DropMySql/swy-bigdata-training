@@ -296,7 +296,7 @@ public class TaskService {
         return task;
     }
 
-    private BigdataTask requireManage(Long id, LoginUser user) {
+    public BigdataTask requireManage(Long id, LoginUser user) {
         BigdataTask task = requireTask(id);
         if (user.hasRole(Constants.ROLE_ADMIN)) {
             return task;

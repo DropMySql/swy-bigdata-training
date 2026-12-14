@@ -932,9 +932,11 @@ public class ClusterService {
         String tag = imageService.referenceTag(reference);
         String nodeName = ValidationUtils.nodeName(spec.getNodeName());
         String safeName = IdUtils.sanitizeDockerName(nodeName, "node");
+        String hostname = StringUtils.hasText(config.getDefaultHostname())
+                ? IdUtils.sanitizeDockerName(config.getDefaultHostname(), safeName) : safeName;
         PreparedNode prepared = new PreparedNode();
         prepared.nodeName = nodeName;
-        prepared.hostname = safeName;
+        prepared.hostname = hostname;
         prepared.containerName = "bd-c" + clusterId + "-" + safeName;
         prepared.role = allowOverrides ? role
                 : (StringUtils.hasText(config.getNodeRole()) ? config.getNodeRole()

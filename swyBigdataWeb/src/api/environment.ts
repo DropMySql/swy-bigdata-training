@@ -5,6 +5,7 @@ export interface EnvironmentPresetPayload {
   defaultCpu: number
   defaultMemoryMb: number
   defaultDiskGb: number
+  defaultHostname?: string
 }
 
 export function getEnvironmentPresets() {

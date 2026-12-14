@@ -403,6 +403,15 @@ docker cp swyBigdataSystem/src/main/resources/db/migration-v1.2.sql bigdata-mysq
 docker exec bigdata-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bigdata_training < /tmp/migration-v1.2.sql'
 ```
 
+v1.3：
+
+```bash
+docker cp swyBigdataSystem/src/main/resources/db/migration-v1.3.sql bigdata-mysql:/tmp/migration-v1.3.sql
+docker exec bigdata-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bigdata_training < /tmp/migration-v1.3.sql'
+```
+
+v1.3 新增 `bigdata_image.default_hostname` 和 `bigdata_task_file` 表。任务附件存储在 Compose 命名卷 `swybigdata-backend-uploads`，备份时不要遗漏。
+
 MySQL 5.7 不支持 `ADD COLUMN IF NOT EXISTS`，重复执行会提示列已存在，可忽略。
 
 ## 8. HTTPS 与已有 Nginx

@@ -48,6 +48,7 @@ public class EnvironmentService {
         image.setDefaultCpu(BigDecimal.valueOf(cpu).setScale(2, BigDecimal.ROUND_HALF_UP));
         image.setDefaultMemoryMb(memory);
         image.setDefaultDiskGb(disk);
+        image.setDefaultHostname(ValidationUtils.optionalText(request.getDefaultHostname(), "默认主机名", 63));
         imageMapper.updateById(image);
         return toVO(image);
     }
@@ -71,6 +72,7 @@ public class EnvironmentService {
         vo.setDefaultCpu(image.getDefaultCpu() == null ? BigDecimal.valueOf(1.0) : image.getDefaultCpu());
         vo.setDefaultMemoryMb(image.getDefaultMemoryMb() == null ? 1024 : image.getDefaultMemoryMb());
         vo.setDefaultDiskGb(image.getDefaultDiskGb() == null ? 10 : image.getDefaultDiskGb());
+        vo.setDefaultHostname(image.getDefaultHostname());
         vo.setConfigured(true);
         return vo;
     }

@@ -280,7 +280,14 @@ QuestionService
 - 删除容器时同步删除服务记录和 Nginx 配置。
 - 旧的可视化服务页面和页签已移除，`/services` 重定向到 `/containers`。
 
-## 14. 前端模块合并
+## 14. 任务资料与环境预设
+
+- 任务资料通过 `bigdata_task_file` 记录元数据，文件正文存放在 `UPLOAD_DIR`（Compose 为 `/app/uploads` 命名卷）。
+- 上传/删除要求创建教师或管理员；列表/下载要求任务可见权限。
+- 文件重命名为 UUID，原始文件名仅用于展示和下载响应头，避免路径穿越。
+- 环境配置增加 `default_hostname`，创建节点时替换默认的 node-1 hostname；不设置时仍使用节点名。
+
+## 15. 前端模块合并
 
 - “容器管理”页面同时包含个人实验环境表和平台容器表。
 - “新建实训环境”支持多选镜像：普通镜像创建集群，QUESTION 镜像创建不关联集群的可视化容器。
@@ -288,7 +295,7 @@ QuestionService
 - `/clusters` 旧路由重定向到 `/containers`；集群详情仍保留 `/clusters/:id`。
 - `/services` 旧路由重定向到 `/containers`。
 
-## 15. 镜像识别
+## 16. 镜像识别
 
 ```text
 遍历 bigdata_image 配置
@@ -302,7 +309,7 @@ QuestionService
 
 同一个镜像可能被多个 Tag 引用（如 `centos7:ssh` 同时打为 `master/slave1/slave2`）；`referenceForConfig` 会优先使用配置声明的 Tag，避免界面显示成其他仓库名。
 
-## 16. 事务边界
+## 17. 事务边界
 
 - 用户/角色、任务/分配、服务记录等数据库操作使用 `@Transactional`。
 - 集群创建/删除涉及长时间 Docker 操作，不把整个流程包在一个数据库事务里：
@@ -310,7 +317,7 @@ QuestionService
   - 使用补偿逻辑清理 Docker 资源。
 - 删除集群的数据库删除在 Docker 清理之后执行；Docker 清理异常会记录日志，不阻塞数据库逻辑删除（但可能留下网络/容器，需要管理员排查）。
 
-## 17. 可扩展点
+## 18. 可扩展点
 
 - 增加新的集群模式：扩展 `ClusterService.prepareNodes`。
 - 增加新的实训类型：任务 `taskType` 是字符串，无需改表。

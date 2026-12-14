@@ -187,10 +187,10 @@ Harbor 默认关闭；未开启时接口返回 400。拉取使用 Harbor 配置�
 请求：
 
 ```json
-{ "defaultCpu": 2, "defaultMemoryMb": 2048, "defaultDiskGb": 20 }
+{ "defaultCpu": 2, "defaultMemoryMb": 2048, "defaultDiskGb": 20, "defaultHostname": "master" }
 ```
 
-范围：CPU 0.1-8、内存 128-16384 MB、磁盘 1-500 GB。
+范围：CPU 0.1-8、内存 128-16384 MB、磁盘 1-500 GB；`defaultHostname` 可选，最长 63，创建环境时作为容器 hostname。
 
 ## 5. 集群
 
@@ -376,6 +376,10 @@ ws://<host>/ws/terminal?ticket=<ticket>
 | POST | `/tasks/{id}/assign` | 分配学生 | 管理员/创建教师 |
 | POST | `/tasks/{id}/finish` | 结束任务 | 管理员/创建教师 |
 | PUT | `/tasks/{id}/progress` | 更新进度 | 学生本人 / 管理员/创建教师 |
+| GET | `/tasks/{id}/files` | 任务资料列表 | 任务可见用户 |
+| POST | `/tasks/{id}/files` | 上传任务资料，multipart 字段名 `file` | 管理员/创建教师 |
+| GET | `/tasks/{id}/files/{fileId}/download` | 下载任务资料 | 任务可见用户 |
+| DELETE | `/tasks/{id}/files/{fileId}` | 删除任务资料 | 管理员/创建教师 |
 
 创建：
 

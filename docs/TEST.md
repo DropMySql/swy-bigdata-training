@@ -377,7 +377,21 @@ GET /visual/<serviceId>/health    200
 - 容器列表返回 `serviceName`、`serviceHealth`、`proxyUrl`。
 - 删除容器后服务记录 404，容器列表无残留。
 
-### 12.6 重新构建
+### 12.6 主机名预设
+
+- 管理员在“环境配置”为镜像设置预设主机名，例如 master / worker1 / slave1。
+- 新建环境后节点 `hostname` 使用预设值，而不是自动的 node-1。
+- 实测 bigdata1 预设 `master`，创建后节点 `hostname=master`、角色 `MASTER`。
+
+### 12.7 任务资料附件
+
+- 管理员菜单不再显示“实训任务”；访问 `/tasks` 会回到工作台。
+- 教师进入任务详情可上传任务书/环境说明；学生可看到文件并下载到 Windows。
+- 后端实测：上传 200、列表 200、下载 200（`Content-Disposition: attachment`）、删除 200。
+- 前端实测：教师上传 `环境说明.txt` 后列表立即出现；学生打开同一任务可以看到并下载，下载文件名正确。
+- 单文件限制 50MB，支持 PDF/Office/压缩包/图片/文本。
+
+### 12.8 重新构建
 
 - 后端 `mvn package` 成功。
 - 前端 `vue-tsc --noEmit` 零错误，`vite build` 成功。

@@ -118,7 +118,7 @@ const allMenus: MenuItem[] = [
   { path: '/dashboard', title: '工作台', icon: 'Odometer' },
   { path: '/images', title: '镜像管理', icon: 'Picture', roles: ['ADMIN', 'TEACHER'] },
   { path: '/containers', title: '容器管理', icon: 'Box', roles: ['ADMIN', 'TEACHER'] },
-  { path: '/tasks', title: '实训任务', icon: 'List' },
+  { path: '/tasks', title: '实训任务', icon: 'List', roles: ['TEACHER', 'STUDENT'] },
   { path: '/terminal', title: '在线终端', icon: 'Monitor' },
   { path: '/environment', title: '环境配置', icon: 'SetUp', roles: ['ADMIN'] },
   { path: '/users', title: '用户管理', icon: 'User', roles: ['ADMIN'] },

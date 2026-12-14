@@ -83,6 +83,7 @@ swyBigdataSystem/src/main/resources/db/data.sql
 ```bash
 mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.1.sql
 mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.2.sql
+mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.3.sql
 ```
 
 ## 5. 准备 jar 和前端
@@ -155,6 +156,7 @@ MONITOR_DISK_PATH=/
 PLATFORM_NAME=轻量化大数据实训管理系统
 
 LOG_FILE=/opt/swybigdata/logs/app.log
+UPLOAD_DIR=/opt/swybigdata/uploads
 ```
 
 说明：

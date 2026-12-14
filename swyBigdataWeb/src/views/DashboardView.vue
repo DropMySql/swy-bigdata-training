@@ -55,7 +55,7 @@
         <div class="stat-value">{{ data?.clusterCount ?? 0 }}</div>
         <div class="stat-extra">运行中 {{ data?.clusterRunning ?? 0 }} 个</div>
       </div>
-      <div class="stat-card">
+      <div v-if="!auth.hasRole('ADMIN')" class="stat-card">
         <div class="stat-label"><el-icon><List /></el-icon>实训任务</div>
         <div class="stat-value">{{ data?.taskCount ?? 0 }}</div>
         <div class="stat-extra">进行中 {{ data?.taskRunning ?? 0 }} 个</div>
@@ -112,7 +112,7 @@
           </el-table-column>
         </el-table>
       </div>
-      <div class="card card-pad">
+      <div v-if="!auth.hasRole('ADMIN')" class="card card-pad">
         <h3 class="card-title">最近任务 <span class="sub">按创建时间</span></h3>
         <el-table :data="recentTasks" size="small" empty-text="暂无任务">
           <el-table-column prop="taskName" label="任务" min-width="130" show-overflow-tooltip />
@@ -137,7 +137,7 @@
         <el-button v-if="auth.hasRole('ADMIN', 'TEACHER')" type="primary" :icon="Plus" @click="router.push('/clusters')">
           创建实训集群
         </el-button>
-        <el-button v-if="auth.hasRole('ADMIN', 'TEACHER')" :icon="List" @click="router.push('/tasks')">创建实训任务</el-button>
+        <el-button v-if="auth.hasRole('TEACHER')" :icon="List" @click="router.push('/tasks')">创建实训任务</el-button>
         <el-button :icon="Monitor" @click="router.push('/terminal')">打开在线终端</el-button>
         <el-button v-if="auth.hasRole('ADMIN', 'TEACHER')" :icon="DataAnalysis" @click="router.push('/containers')">可视化容器</el-button>
         <el-button v-if="auth.hasRole('ADMIN')" :icon="Setting" @click="router.push('/settings')">系统设置</el-button>

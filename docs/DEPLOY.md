@@ -250,6 +250,14 @@ mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migrat
 
 v1.2 新增：`bigdata_image.service_internal_port/service_health_path`、`bigdata_service.owner_id/owner_name`。
 
+如果数据库已经升级到 v1.2，再执行：
+
+```bash
+mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.3.sql
+```
+
+v1.3 新增：`bigdata_image.default_hostname`、`bigdata_task_file` 表。任务资料文件存储在 `backend-uploads` 命名卷 `/app/uploads`。
+
 ### 重新初始化（危险）
 
 ```bash

@@ -47,7 +47,7 @@ const routes: RouteRecordRaw[] = [
         path: 'tasks',
         name: 'tasks',
         component: () => import('@/views/TasksView.vue'),
-        meta: { title: '实训任务', icon: 'List' }
+        meta: { title: '实训任务', icon: 'List', roles: ['TEACHER', 'STUDENT'] }
       },
       {
         path: 'terminal',
