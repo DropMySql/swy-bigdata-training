@@ -165,7 +165,7 @@ public class ClusterService {
         }
 
         long clusterId = IdWorker.getId();
-        List<PreparedNode> preparedNodes = prepareNodes(request, mode, clusterId, user);
+        List<PreparedNode> preparedNodes = prepareNodes(request, mode, clusterId, user, user.hasRole(Constants.ROLE_ADMIN));
         int totalMemory = 0;
         double totalCpu = 0;
         for (PreparedNode prepared : preparedNodes) {
@@ -820,7 +820,7 @@ public class ClusterService {
     // ------------------------------------------------------------
 
     private List<PreparedNode> prepareNodes(ClusterCreateRequest request, String mode,
-                                             long clusterId, LoginUser owner) {
+                                             long clusterId, LoginUser owner, boolean allowOverrides) {
         List<PreparedNode> result = new ArrayList<PreparedNode>();
         Map<String, ClusterCreateRequest.NodeSpec> requested = new LinkedHashMap<String, ClusterCreateRequest.NodeSpec>();
         if (request.getNodes() != null) {
@@ -847,7 +847,7 @@ public class ClusterService {
                 if (StringUtils.hasText(config.getNodeRole())) {
                     role = config.getNodeRole();
                 }
-                result.add(prepareNode(clusterId, spec, config, role, owner, mode));
+                result.add(prepareNode(clusterId, spec, config, role, owner, mode, allowOverrides));
             }
             for (String name : requested.keySet()) {
                 if (!name.equals("master") && !name.equals("slave1") && !name.equals("slave2")) {
@@ -877,7 +877,7 @@ public class ClusterService {
             }
             String role = StringUtils.hasText(spec.getRole()) ? spec.getRole().trim()
                     : (StringUtils.hasText(config.getNodeRole()) ? config.getNodeRole() : "NODE");
-            result.add(prepareNode(clusterId, spec, config, role, owner, mode));
+            result.add(prepareNode(clusterId, spec, config, role, owner, mode, allowOverrides));
         }
         return result;
     }
@@ -903,7 +903,7 @@ public class ClusterService {
     }
 
     private PreparedNode prepareNode(long clusterId, ClusterCreateRequest.NodeSpec spec, BigdataImage config,
-                                     String role, LoginUser owner, String mode) {
+                                     String role, LoginUser owner, String mode, boolean allowOverrides) {
         Image local = imageService.requireLocalImage(config);
         String reference = imageService.imageReference(config);
         String repository = imageService.referenceRepository(reference);
@@ -914,7 +914,9 @@ public class ClusterService {
         prepared.nodeName = nodeName;
         prepared.hostname = safeName;
         prepared.containerName = "bd-c" + clusterId + "-" + safeName;
-        prepared.role = role;
+        prepared.role = allowOverrides ? role
+                : (StringUtils.hasText(config.getNodeRole()) ? config.getNodeRole()
+                : (Constants.MODE_PRACTICE.equals(mode) ? role : "NODE"));
         prepared.repository = repository;
         prepared.tag = tag;
         prepared.imageName = repository;
@@ -922,12 +924,16 @@ public class ClusterService {
         double defaultCpu = config.getDefaultCpu() == null ? 1.0 : config.getDefaultCpu().doubleValue();
         int defaultMemory = config.getDefaultMemoryMb() == null ? 1024 : config.getDefaultMemoryMb();
         int defaultDisk = config.getDefaultDiskGb() == null ? 10 : config.getDefaultDiskGb();
-        prepared.cpu = ValidationUtils.cpu(spec.getCpuLimit() == null ? defaultCpu : spec.getCpuLimit(),
+        // 教师只能选择镜像；CPU/内存/磁盘/启动命令/端口/环境变量/数据卷由管理员预设。
+        prepared.cpu = ValidationUtils.cpu(allowOverrides && spec.getCpuLimit() != null
+                        ? spec.getCpuLimit() : defaultCpu,
                 properties.getCluster().getMinCpu(), properties.getCluster().getMaxCpu());
-        prepared.memoryMb = ValidationUtils.memory(spec.getMemoryLimitMb() == null ? defaultMemory : spec.getMemoryLimitMb(),
+        prepared.memoryMb = ValidationUtils.memory(allowOverrides && spec.getMemoryLimitMb() != null
+                        ? spec.getMemoryLimitMb() : defaultMemory,
                 properties.getCluster().getMinMemoryMb(), properties.getCluster().getMaxMemoryMb());
-        prepared.diskGb = ValidationUtils.diskGb(spec.getDiskGb() == null ? defaultDisk : spec.getDiskGb(), 1, 500);
-        prepared.startupCommand = StringUtils.hasText(spec.getStartupCommand())
+        prepared.diskGb = ValidationUtils.diskGb(allowOverrides && spec.getDiskGb() != null
+                        ? spec.getDiskGb() : defaultDisk, 1, 500);
+        prepared.startupCommand = allowOverrides && StringUtils.hasText(spec.getStartupCommand())
                 ? ValidationUtils.optionalText(spec.getStartupCommand(), "启动命令", 500)
                 : config.getStartupCommand();
         if (StringUtils.hasText(prepared.startupCommand)) {
@@ -937,14 +943,14 @@ public class ClusterService {
         if (!safeName.equalsIgnoreCase(nodeName)) {
             prepared.aliases.add(nodeName);
         }
-        prepared.env = normalizeEnv(spec.getEnv());
+        prepared.env = normalizeEnv(allowOverrides ? spec.getEnv() : null);
         prepared.envList = new ArrayList<String>();
         for (Map.Entry<String, String> entry : prepared.env.entrySet()) {
             prepared.envList.add(entry.getKey() + "=" + entry.getValue());
         }
-        prepared.ports = normalizePorts(spec.getPorts());
+        prepared.ports = normalizePorts(allowOverrides ? spec.getPorts() : null);
         prepared.portJson = JsonUtils.toJson(toPortVOs(prepared.ports));
-        prepared.volumes = normalizeVolumes(spec.getVolumes(), clusterId);
+        prepared.volumes = normalizeVolumes(allowOverrides ? spec.getVolumes() : null, clusterId);
         prepared.volumeJson = JsonUtils.toJson(spec.getVolumes() == null
                 ? Collections.emptyList() : spec.getVolumes());
         for (ContainerSpec.PortMapping port : prepared.ports) {

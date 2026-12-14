@@ -17,6 +17,10 @@ export function detectImages() {
   return http.post<any, ImageVO[]>('/images/detect')
 }
 
+export function registerImage(data: Partial<ImageVO>) {
+  return http.post<any, ImageVO>('/images', data)
+}
+
 export function updateImage(id: Id, data: Partial<ImageVO>) {
   return http.put<any, ImageVO>(`/images/${id}`, data)
 }

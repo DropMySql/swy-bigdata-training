@@ -31,6 +31,12 @@ public class BigdataService implements Serializable {
     /** 主关联集群，多集群关联见 bigdata_service_cluster */
     private Long clusterId;
 
+    /** 创建人 */
+    private Long ownerId;
+
+    /** 创建人名称快照 */
+    private String ownerName;
+
     private Integer internalPort;
     private Integer hostPort;
     private String accessPath;

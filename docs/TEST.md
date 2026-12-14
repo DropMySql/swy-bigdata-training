@@ -31,7 +31,7 @@ MySQL：5.7.40（容器）
 | Harbor | 默认关闭、配置加密、连接失败处理 | 通过 |
 | 环境配置 | 镜像 CPU/内存/磁盘预设 | 通过 |
 | 磁盘容量 | storage-opt 不支持时降级并标记 | 通过 |
-| 容器/可视化合并 | 页签、学生只看到可视化 | 通过 |
+| 容器/可视化合并 | 单一容器列表；可视化勾选镜像创建 | 通过 |
 | 前端页面 | 11 个页面/弹窗/路由守卫 | 通过 |
 | Compose | MySQL + Backend + Nginx 全栈部署 | 通过 |
 
@@ -290,11 +290,10 @@ Playwright 使用系统 Edge，无头模式，覆盖：
 - 容器管理
 - 实训任务、学生任务详情
 - 在线终端：点击 master、xterm 输入 `hostname`、断言输出包含 `master`
-- 可视化中心、创建服务弹窗
 - 用户管理、新建用户弹窗
 - 操作日志
 - 系统设置
-- 学生菜单只包含：工作台、集群管理、实训任务、在线终端、可视化中心
+- 学生菜单只包含：工作台、集群管理、实训任务、在线终端（容器管理面向管理员/教师）
 - 控制台/pageerror 为 0（忽略 favicon 404）
 
 截图见 `docs/screenshots/`。
@@ -349,13 +348,36 @@ GET /visual/<serviceId>/health    200
 
 ### 12.3 容器管理与可视化合并
 
-- 管理员/教师“容器管理”显示两个页签：容器列表、可视化服务。
-- 学生“容器管理”只显示“可视化服务”页签；不调用 `/api/containers`。
-- `/services` 旧地址重定向到 `/containers?tab=services`。
-- 工作台、任务详情、集群详情的可视化入口均指向新页签。
-- Playwright 检查菜单：工作台、镜像管理、集群管理、容器管理、实训任务、在线终端、环境配置、用户管理、操作日志、系统设置。
+- 容器管理只有一个列表，不再有“可视化服务”页签。
+- 管理员通过“创建可视化容器”选择 QUESTION 镜像；内部端口/健康路径来自镜像配置。
+- 可视化容器不关联集群，创建后出现在容器列表，带“可视化”标识、健康状态、代理访问地址。
+- 从容器列表删除可视化容器会同步删除服务记录和 Nginx 配置。
+- `/services` 旧地址重定向到 `/containers`。
+- 工作台、任务详情、集群详情的可视化入口均指向 `/containers`。
+- Playwright 检查：容器页无 `.el-tabs__item`，存在“创建可视化容器”按钮，控制台零错误。
 
-### 12.4 重新构建
+### 12.4 教师端简化与镜像别名
+
+- 管理员可以把任意本地镜像纳管，并设置别名 `displayName`。
+- 教师打开“创建集群”只看到：
+  - 集群名称、创建模式、描述
+  - 镜像卡片（别名、实际镜像、用途、预设 CPU/内存/磁盘）
+  - 不再出现 CPU/内存/磁盘/节点角色/启动命令/端口/环境变量输入框
+- Playwright 实测：教师弹窗中 `CPU 限制` 数量为 0；镜像别名正确显示。
+- 教师通过 API 故意提交 8 核 / 16384 MB / 500 GB / 自定义启动命令 / 端口 / 环境变量：
+  - 最终节点仍为 1 核 / 1024 MB / 10 GB
+  - 启动命令为镜像配置 `/usr/sbin/sshd -D`
+  - 端口和环境变量为空
+  - 说明后端执行了强制约束，不只是前端隐藏。
+
+### 12.5 可视化无集群测试
+
+- 创建 `clusterIds=[]` 的 question 服务成功。
+- 服务 `clusterId=null`、`clusterIds=[]`，健康状态 `HEALTHY`，`proxyEnabled=true`。
+- 容器列表返回 `serviceName`、`serviceHealth`、`proxyUrl`。
+- 删除容器后服务记录 404，容器列表无残留。
+
+### 12.6 重新构建
 
 - 后端 `mvn package` 成功。
 - 前端 `vue-tsc --noEmit` 零错误，`vite build` 成功。
@@ -363,14 +385,14 @@ GET /visual/<serviceId>/health    200
 
 ## 13. 复测步骤
 
-### 12.1 基础健康
+### 13.1 基础健康
 
 ```bash
 curl -fsS http://<host>/api/health
 curl -fsS http://<host>/api/public/info
 ```
 
-### 12.2 登录并创建练习集群
+### 13.2 登录并创建练习集群
 
 ```bash
 TOKEN=$(curl -s -X POST http://<host>/api/auth/login \
@@ -392,14 +414,14 @@ curl -s -X POST http://<host>/api/clusters \
   }' | jq
 ```
 
-### 12.3 环境检查
+### 13.3 环境检查
 
 ```bash
 curl -s http://<host>/api/clusters/<id>/environment-check \
   -H "Authorization: Bearer $TOKEN" | jq
 ```
 
-### 12.4 终端
+### 13.4 终端
 
 使用页面操作，或：
 
@@ -413,7 +435,7 @@ curl -s -X POST http://<host>/api/terminal/ticket \
 # 3. 用 WebSocket 客户端连接 /ws/terminal?ticket=...
 ```
 
-### 12.5 question
+### 13.5 question
 
 ```bash
 curl -s -X POST http://<host>/api/services \

@@ -43,6 +43,8 @@ export interface ImageVO {
   preset?: number
   description?: string
   startupCommand?: string
+  serviceInternalPort?: number | null
+  serviceHealthPath?: string | null
   defaultCpu?: number
   defaultMemoryMb?: number
   defaultDiskGb?: number
@@ -239,6 +241,11 @@ export interface ContainerVO {
   clusterId?: Id
   nodeId?: Id
   serviceId?: Id
+  serviceName?: string | null
+  serviceStatus?: string | null
+  serviceHealth?: string | null
+  proxyUrl?: string | null
+  directUrl?: string | null
   nodeName?: string
   managed: boolean
   labels?: Record<string, string>

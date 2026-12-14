@@ -5,12 +5,12 @@ export interface ServicePayload {
   serviceName: string
   imageName: string
   imageTag?: string
-  internalPort: number
+  internalPort?: number
   hostPort?: number | null
-  healthPath: string
+  healthPath?: string
   accessPath?: string
   startupCommand?: string
-  clusterIds: Id[]
+  clusterIds?: Id[]
   env?: Record<string, string>
   volumes?: VolumeMapping[]
 }

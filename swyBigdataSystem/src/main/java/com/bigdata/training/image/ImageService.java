@@ -190,6 +190,51 @@ public class ImageService {
     }
 
     @Transactional
+    public ImageVO register(ImageConfigRequest request) {
+        String imageName = ValidationUtils.imagePart(request.getImageName(), "镜像名称");
+        String imageTag = StringUtils.hasText(request.getImageTag()) ? request.getImageTag().trim() : "latest";
+        Long duplicate = imageMapper.selectCount(new LambdaQueryWrapper<BigdataImage>()
+                .eq(BigdataImage::getImageName, imageName)
+                .eq(BigdataImage::getImageTag, imageTag));
+        if (duplicate != null && duplicate > 0) {
+            throw BusinessException.conflict("该镜像已存在配置，请直接编辑");
+        }
+        Image local = dockerService.findImage(imageName, imageTag);
+        if (local == null) {
+            throw BusinessException.notFound("本地没有找到镜像 " + imageName + ":" + imageTag
+                    + "，请先拉取或从 Harbor 拉取");
+        }
+        String purpose = StringUtils.hasText(request.getPurpose())
+                ? request.getPurpose().trim().toUpperCase() : Constants.PURPOSE_BIGDATA;
+        if (!Constants.PURPOSE_BIGDATA.equals(purpose) && !Constants.PURPOSE_PRACTICE.equals(purpose)
+                && !Constants.PURPOSE_QUESTION.equals(purpose)) {
+            throw new BusinessException("镜像用途只能为 BIGDATA、PRACTICE 或 QUESTION");
+        }
+        BigdataImage config = new BigdataImage();
+        config.setImageName(imageName);
+        config.setImageTag(imageTag);
+        config.setResolvedName(imageName + ":" + imageTag);
+        config.setImageId(local.getId());
+        config.setDisplayName(ValidationUtils.optionalText(request.getDisplayName(), "镜像别名", 100));
+        config.setPurpose(purpose);
+        config.setClusterMode(Constants.PURPOSE_BIGDATA.equals(purpose) ? Constants.MODE_PREINSTALLED
+                : (Constants.PURPOSE_PRACTICE.equals(purpose) ? Constants.MODE_PRACTICE : "QUESTION"));
+        config.setNodeRole(ValidationUtils.optionalText(request.getNodeRole(), "节点角色", 32));
+        config.setDescription(ValidationUtils.optionalText(request.getDescription(), "描述", 500));
+        config.setStartupCommand(ValidationUtils.optionalText(request.getStartupCommand(), "启动命令", 500));
+        config.setServiceInternalPort(request.getServiceInternalPort());
+        config.setServiceHealthPath(ValidationUtils.optionalText(request.getServiceHealthPath(), "健康检查路径", 255));
+        config.setPreset(1);
+        config.setExistsStatus(1);
+        config.setSize(local.getSize());
+        config.setImageCreatedAt(toDateTime(local.getCreated()));
+        config.setLastCheckTime(LocalDateTime.now());
+        imageMapper.insert(config);
+        detect();
+        return findVO(config.getId());
+    }
+
+    @Transactional
     public ImageVO update(Long id, ImageConfigRequest request) {
         BigdataImage config = requireConfig(id);
         boolean referenceChanged = false;
@@ -228,6 +273,13 @@ public class ImageService {
         }
         if (request.getStartupCommand() != null) {
             config.setStartupCommand(ValidationUtils.optionalText(request.getStartupCommand(), "启动命令", 500));
+        }
+        if (request.getServiceInternalPort() != null) {
+            config.setServiceInternalPort(request.getServiceInternalPort());
+        }
+        if (request.getServiceHealthPath() != null) {
+            config.setServiceHealthPath(ValidationUtils.optionalText(
+                    request.getServiceHealthPath(), "健康检查路径", 255));
         }
         if (referenceChanged) {
             config.setResolvedName(null);
@@ -479,6 +531,8 @@ public class ImageService {
         vo.setPreset(config.getPreset());
         vo.setDescription(config.getDescription());
         vo.setStartupCommand(config.getStartupCommand());
+        vo.setServiceInternalPort(config.getServiceInternalPort());
+        vo.setServiceHealthPath(config.getServiceHealthPath());
         vo.setDefaultCpu(config.getDefaultCpu());
         vo.setDefaultMemoryMb(config.getDefaultMemoryMb());
         vo.setDefaultDiskGb(config.getDefaultDiskGb());

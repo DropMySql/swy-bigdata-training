@@ -3,10 +3,11 @@
     <div v-if="!embedded" class="page-head">
       <div>
         <h2>容器管理</h2>
-        <p>统一查看平台创建的 Docker 容器。集群节点与可视化服务请通过对应模块删除，避免平台记录与容器状态不一致。</p>
+        <p>统一查看集群节点容器和可视化容器。可视化容器直接选择镜像创建，CPU/内存/端口/健康检查等参数由管理员在镜像配置中预设。</p>
       </div>
       <div class="page-actions">
         <el-button :icon="Refresh" @click="load">刷新</el-button>
+        <el-button type="primary" :icon="Plus" @click="openVisualCreate">创建可视化容器</el-button>
       </div>
     </div>
 
@@ -14,6 +15,7 @@
       <span class="muted">平台创建的 Docker 容器</span>
       <span class="spacer"></span>
       <el-button :icon="Refresh" @click="load">刷新</el-button>
+      <el-button type="primary" :icon="Plus" @click="openVisualCreate">创建可视化容器</el-button>
     </div>
 
     <div class="card card-pad">
@@ -45,7 +47,18 @@
           <template #default="{ row }">
             <el-tag v-if="row.clusterId" size="small" type="primary" effect="plain">集群 #{{ row.clusterId }}</el-tag>
             <el-tag v-if="row.nodeName" size="small" style="margin-left: 6px">{{ row.nodeName }}</el-tag>
-            <el-tag v-if="row.serviceId" size="small" type="warning" effect="plain">可视化 #{{ row.serviceId }}</el-tag>
+            <el-tag v-if="row.serviceId" size="small" type="warning" effect="plain">可视化</el-tag>
+            <span v-if="row.serviceName" class="muted" style="margin-left: 6px">{{ row.serviceName }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="可视化访问" width="170">
+          <template #default="{ row }">
+            <template v-if="row.serviceId">
+              <a v-if="row.proxyUrl" :href="row.proxyUrl" target="_blank" rel="noopener">打开可视化</a>
+              <a v-else-if="row.directUrl" :href="row.directUrl" target="_blank" rel="noopener">直连访问</a>
+              <div class="muted" style="font-size: 12px">{{ row.serviceHealth || '健康状态未知' }}</div>
+            </template>
+            <span v-else class="muted">-</span>
           </template>
         </el-table-column>
         <el-table-column label="端口" min-width="150">
@@ -72,9 +85,9 @@
             <el-button v-if="row.running" link type="warning" @click="action(row, 'stop')">停止</el-button>
             <el-button v-else link type="success" @click="action(row, 'start')">启动</el-button>
             <el-button link type="primary" @click="action(row, 'restart')">重启</el-button>
-            <el-tooltip :disabled="!row.clusterId && !row.serviceId" content="请通过集群或可视化中心删除">
+            <el-tooltip :disabled="!row.clusterId" content="请通过集群管理删除集群节点容器">
               <span>
-                <el-button link type="danger" :disabled="Boolean(row.clusterId || row.serviceId)" @click="remove(row)">删除</el-button>
+                <el-button link type="danger" :disabled="Boolean(row.clusterId)" @click="remove(row)">删除</el-button>
               </span>
             </el-tooltip>
           </template>
@@ -148,13 +161,60 @@
       </template>
       <el-button class="section-gap" :icon="Refresh" @click="loadStats">刷新</el-button>
     </el-drawer>
+
+    <el-dialog v-model="visualVisible" title="创建可视化容器" width="620px" :close-on-click-modal="false">
+      <el-form label-width="110px">
+        <el-form-item label="可视化镜像" required>
+          <el-select v-model="visualForm.imageId" placeholder="选择管理员预设的可视化镜像" style="width: 100%" @change="onVisualImageChange">
+            <el-option
+              v-for="image in visualImages"
+              :key="image.id"
+              :label="`${image.displayName || image.repository} · ${image.reference}`"
+              :value="image.id"
+              :disabled="image.existsStatus !== 1"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="容器名称" required>
+          <el-input v-model="visualForm.serviceName" maxlength="64" placeholder="例如 question-demo" />
+        </el-form-item>
+        <el-form-item label="宿主机端口">
+          <el-input-number v-model="visualForm.hostPort" :min="1" :max="65535" controls-position="right" style="width: 100%" placeholder="留空自动分配" />
+        </el-form-item>
+        <el-form-item v-if="selectedVisualImage" label="预设参数">
+          <div class="muted">
+            内部端口：{{ selectedVisualImage.serviceInternalPort || '未配置' }}，
+            健康检查路径：{{ selectedVisualImage.serviceHealthPath || '未配置' }}
+          </div>
+        </el-form-item>
+      </el-form>
+      <el-alert
+        v-if="selectedVisualImage && (!selectedVisualImage.serviceInternalPort || !selectedVisualImage.serviceHealthPath)"
+        type="warning"
+        :closable="false"
+        show-icon
+        title="该镜像缺少内部端口或健康检查路径，请管理员先在镜像配置中预设。"
+        style="margin-bottom: 12px"
+      />
+      <el-alert
+        v-else
+        type="info"
+        :closable="false"
+        show-icon
+        title="创建后直接出现在容器列表中，可打开访问地址；不需要单独关联实训集群。"
+      />
+      <template #footer>
+        <el-button @click="visualVisible = false">取消</el-button>
+        <el-button type="primary" :loading="creatingVisual" :disabled="!canCreateVisual" @click="createVisual">创建</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Search } from '@element-plus/icons-vue'
+import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
   deleteContainer,
   getContainer,
@@ -165,7 +225,9 @@ import {
   startContainer,
   stopContainer
 } from '@/api/containers'
-import type { ContainerDetail, ContainerStats, ContainerVO } from '@/types'
+import { listPresets } from '@/api/images'
+import { createService } from '@/api/services'
+import type { ContainerDetail, ContainerStats, ContainerVO, Id, ImageVO } from '@/types'
 import { formatBytes, formatDate } from '@/utils/format'
 
 defineProps<{ embedded?: boolean }>()
@@ -186,6 +248,60 @@ const logs = ref('')
 const logTail = ref(300)
 const statsVisible = ref(false)
 const stats = ref<ContainerStats | null>(null)
+
+const visualVisible = ref(false)
+const creatingVisual = ref(false)
+const visualImages = ref<ImageVO[]>([])
+const visualForm = reactive({
+  imageId: '' as Id,
+  serviceName: '',
+  hostPort: undefined as number | undefined
+})
+
+const selectedVisualImage = computed(() => visualImages.value.find((image) => image.id === visualForm.imageId))
+const canCreateVisual = computed(() => Boolean(selectedVisualImage.value
+  && selectedVisualImage.value.serviceInternalPort
+  && selectedVisualImage.value.serviceHealthPath
+  && visualForm.serviceName.trim()))
+
+function onVisualImageChange() {
+  const image = selectedVisualImage.value
+  if (image && !visualForm.serviceName.trim()) {
+    visualForm.serviceName = image.displayName || image.repository
+  }
+}
+
+async function openVisualCreate() {
+  visualImages.value = await listPresets('QUESTION')
+  if (visualImages.value.length === 0) {
+    ElMessage.warning('暂无可视化镜像，请联系管理员配置')
+    return
+  }
+  visualForm.imageId = ''
+  visualForm.serviceName = ''
+  visualForm.hostPort = undefined
+  visualVisible.value = true
+}
+
+async function createVisual() {
+  const image = selectedVisualImage.value
+  if (!image || !canCreateVisual.value) return
+  creatingVisual.value = true
+  try {
+    await createService({
+      serviceName: visualForm.serviceName.trim(),
+      imageName: image.repository,
+      imageTag: image.tag,
+      hostPort: visualForm.hostPort,
+      clusterIds: []
+    })
+    ElMessage.success('可视化容器已创建')
+    visualVisible.value = false
+    await load()
+  } finally {
+    creatingVisual.value = false
+  }
+}
 
 async function load() {
   loading.value = true

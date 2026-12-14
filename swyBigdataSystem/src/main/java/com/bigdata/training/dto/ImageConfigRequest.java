@@ -2,6 +2,8 @@ package com.bigdata.training.dto;
 
 import lombok.Data;
 
+import javax.validation.constraints.Max;
+import javax.validation.constraints.Min;
 import javax.validation.constraints.Size;
 
 @Data
@@ -24,4 +26,11 @@ public class ImageConfigRequest {
 
     @Size(max = 500, message = "启动命令不能超过 500 个字符")
     private String startupCommand;
+
+    @Min(value = 1, message = "可视化端口必须大于 0")
+    @Max(value = 65535, message = "可视化端口不能大于 65535")
+    private Integer serviceInternalPort;
+
+    @Size(max = 255, message = "健康检查路径不能超过 255 个字符")
+    private String serviceHealthPath;
 }

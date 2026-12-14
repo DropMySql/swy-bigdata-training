@@ -112,6 +112,7 @@
 | DELETE | `/images/{id}?force=` | 删除镜像（检查引用） | 管理员 |
 | DELETE | `/images/local?imageId=&force=` | 删除未纳管本地镜像 | 管理员 |
 | POST | `/images/harbor/pull` | 从内网 Harbor 项目拉取 | 管理员 |
+| POST | `/images` | 纳管任意本地镜像并设置别名 | 管理员 |
 
 配置请求：
 
@@ -123,9 +124,33 @@
   "purpose": "BIGDATA",
   "nodeRole": "MASTER",
   "startupCommand": "/usr/sbin/sshd -D",
+  "serviceInternalPort": null,
+  "serviceHealthPath": null,
   "description": "按实际镜像配置"
 }
 ```
+
+### 纳管本地镜像
+
+管理员上传/拉取任意本地镜像后，可将其纳管为平台镜像：
+
+```json
+{
+  "imageName": "gs_province_bigdata12026",
+  "imageTag": "latest",
+  "displayName": "已部署集群 Master",
+  "purpose": "BIGDATA",
+  "nodeRole": "MASTER",
+  "startupCommand": "/usr/sbin/sshd -D",
+  "description": "已部署组件的预装镜像"
+}
+```
+
+`displayName` 即教师端展示的镜像别名；`purpose`：
+
+- `BIGDATA`：已部署大数据组件，教师创建预装集群时可选
+- `PRACTICE`：组件安装练习镜像
+- `QUESTION`：可视化镜像，需要同时设置 `serviceInternalPort` 和 `serviceHealthPath`
 
 ### Harbor 拉取
 
@@ -377,7 +402,7 @@ ws://<host>/ws/terminal?ticket=<ticket>
 
 学生调用时 `userId` 可省略，只能更新自己；教师/管理员省略 `userId` 时更新全部已分配学生。
 
-## 9. question 可视化服务
+## 9. 可视化容器
 
 | 方法 | 路径 | 说明 | 权限 |
 | --- | --- | --- | --- |
@@ -409,7 +434,7 @@ ws://<host>/ws/terminal?ticket=<ticket>
 }
 ```
 
-`internalPort` 和 `healthPath` 必填，平台不提供默认假设。`hostPort` 可为空，Docker 自动分配。`accessPath` 为空时自动使用 `visual/{id}`。
+`clusterIds` 可以省略或传空数组：创建不绑定集群的可视化容器，创建人写入 `owner_id`。`internalPort` 和 `healthPath` 可以省略，后端使用镜像配置中的 `serviceInternalPort` / `serviceHealthPath`；未配置时返回 400。`hostPort` 可为空，Docker 自动分配。`accessPath` 为空时自动使用 `visual/{id}`。
 
 平台注入容器的集群环境变量：
 

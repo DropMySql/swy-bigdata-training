@@ -2,6 +2,7 @@ package com.bigdata.training.container;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bigdata.training.cluster.ClusterAccessService;
+import com.bigdata.training.common.AppProperties;
 import com.bigdata.training.common.BusinessException;
 import com.bigdata.training.common.Constants;
 import com.bigdata.training.common.PageResult;
@@ -15,6 +16,7 @@ import com.bigdata.training.entity.BigdataServiceCluster;
 import com.bigdata.training.mapper.BigdataClusterMapper;
 import com.bigdata.training.mapper.BigdataServiceClusterMapper;
 import com.bigdata.training.mapper.BigdataServiceMapper;
+import com.bigdata.training.question.NginxProxyManager;
 import com.bigdata.training.security.LoginUser;
 import com.bigdata.training.vo.ContainerDetailVO;
 import com.bigdata.training.vo.ContainerStatsVO;
@@ -44,15 +46,20 @@ public class ContainerService {
     private final BigdataServiceMapper serviceMapper;
     private final BigdataServiceClusterMapper serviceClusterMapper;
     private final ClusterAccessService accessService;
+    private final NginxProxyManager nginxProxyManager;
+    private final AppProperties properties;
 
     public ContainerService(DockerService dockerService, BigdataClusterMapper clusterMapper,
                             BigdataServiceMapper serviceMapper, BigdataServiceClusterMapper serviceClusterMapper,
-                            ClusterAccessService accessService) {
+                            ClusterAccessService accessService, NginxProxyManager nginxProxyManager,
+                            AppProperties properties) {
         this.dockerService = dockerService;
         this.clusterMapper = clusterMapper;
         this.serviceMapper = serviceMapper;
         this.serviceClusterMapper = serviceClusterMapper;
         this.accessService = accessService;
+        this.nginxProxyManager = nginxProxyManager;
+        this.properties = properties;
     }
 
     public PageResult<ContainerVO> page(Long page, Long size, String keyword, String state) {
@@ -149,16 +156,19 @@ public class ContainerService {
     public void start(String containerId) {
         ContainerVO brief = requireActionAccess(containerId);
         dockerService.startContainer(containerId);
+        updateServiceStatus(brief.getServiceId(), Constants.SERVICE_RUNNING);
     }
 
     public void stop(String containerId) {
-        requireActionAccess(containerId);
+        ContainerVO brief = requireActionAccess(containerId);
         dockerService.stopContainer(containerId);
+        updateServiceStatus(brief.getServiceId(), Constants.SERVICE_STOPPED);
     }
 
     public void restart(String containerId) {
-        requireActionAccess(containerId);
+        ContainerVO brief = requireActionAccess(containerId);
         dockerService.restartContainer(containerId);
+        updateServiceStatus(brief.getServiceId(), Constants.SERVICE_RUNNING);
     }
 
     public void delete(String containerId) {
@@ -168,8 +178,16 @@ public class ContainerService {
         if (!canManage(brief, user)) {
             throw BusinessException.forbidden("无权删除该容器");
         }
-        if (brief.getClusterId() != null || brief.getServiceId() != null) {
-            throw BusinessException.conflict("该容器归属于实训集群或可视化服务，请通过对应模块删除，避免平台数据不一致");
+        if (brief.getClusterId() != null) {
+            throw BusinessException.conflict("该容器归属于实训集群，请通过集群管理删除");
+        }
+        if (brief.getServiceId() != null) {
+            dockerService.removeContainer(containerId, true);
+            nginxProxyManager.remove(brief.getServiceId());
+            serviceClusterMapper.delete(new LambdaQueryWrapper<BigdataServiceCluster>()
+                    .eq(BigdataServiceCluster::getServiceId, brief.getServiceId()));
+            serviceMapper.deleteById(brief.getServiceId());
+            return;
         }
         dockerService.removeContainer(containerId, true);
     }
@@ -234,6 +252,9 @@ public class ContainerService {
         if (service == null) {
             return false;
         }
+        if (teacherId.equals(service.getOwnerId())) {
+            return true;
+        }
         List<Long> clusterIds = new ArrayList<Long>();
         if (service.getClusterId() != null) {
             clusterIds.add(service.getClusterId());
@@ -272,6 +293,7 @@ public class ContainerService {
         vo.setClusterId(parseLong(labels.get(Constants.LABEL_CLUSTER_ID)));
         vo.setNodeId(parseLong(labels.get(Constants.LABEL_NODE_ID)));
         vo.setServiceId(parseLong(labels.get(Constants.LABEL_SERVICE_ID)));
+        enrichService(vo);
         vo.setNodeName(labels.get(Constants.LABEL_NODE_NAME));
         vo.setPorts(ports(container.getPorts()));
         vo.setRunning("running".equalsIgnoreCase(container.getState()));
@@ -299,8 +321,41 @@ public class ContainerService {
         vo.setClusterId(parseLong(labels.get(Constants.LABEL_CLUSTER_ID)));
         vo.setNodeId(parseLong(labels.get(Constants.LABEL_NODE_ID)));
         vo.setServiceId(parseLong(labels.get(Constants.LABEL_SERVICE_ID)));
+        enrichService(vo);
         vo.setNodeName(labels.get(Constants.LABEL_NODE_NAME));
         return vo;
+    }
+
+    private void enrichService(ContainerVO vo) {
+        if (vo.getServiceId() == null) {
+            return;
+        }
+        BigdataService service = serviceMapper.selectById(vo.getServiceId());
+        if (service == null) {
+            return;
+        }
+        vo.setServiceName(service.getServiceName());
+        vo.setServiceStatus(service.getStatus());
+        vo.setServiceHealth(service.getHealthStatus());
+        if (service.getProxyEnabled() != null && service.getProxyEnabled() == 1
+                && StringUtils.hasText(service.getAccessPath())) {
+            vo.setProxyUrl("/" + service.getAccessPath() + "/");
+        }
+        if (StringUtils.hasText(properties.getPlatform().getPublicHost()) && service.getHostPort() != null) {
+            vo.setDirectUrl("http://" + properties.getPlatform().getPublicHost()
+                    + ":" + service.getHostPort() + "/");
+        }
+    }
+
+    private void updateServiceStatus(Long serviceId, String status) {
+        if (serviceId == null) {
+            return;
+        }
+        BigdataService service = serviceMapper.selectById(serviceId);
+        if (service != null) {
+            service.setStatus(status);
+            serviceMapper.updateById(service);
+        }
     }
 
     private Map<String, String> ports(ContainerPort[] ports) {

@@ -27,7 +27,6 @@ public class ServiceCreateRequest {
     private Integer hostPort;
 
     /** 健康检查路径，必须由管理员按实际服务填写 */
-    @NotBlank(message = "健康检查路径不能为空")
     private String healthPath;
 
     /** 自定义访问前缀，例如 visual/12；留空自动生成 */

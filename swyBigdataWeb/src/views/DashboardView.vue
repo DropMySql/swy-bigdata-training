@@ -139,7 +139,7 @@
         </el-button>
         <el-button v-if="auth.hasRole('ADMIN', 'TEACHER')" :icon="List" @click="router.push('/tasks')">创建实训任务</el-button>
         <el-button :icon="Monitor" @click="router.push('/terminal')">打开在线终端</el-button>
-        <el-button :icon="DataAnalysis" @click="router.push('/containers?tab=services')">可视化中心</el-button>
+        <el-button v-if="auth.hasRole('ADMIN', 'TEACHER')" :icon="DataAnalysis" @click="router.push('/containers')">可视化容器</el-button>
         <el-button v-if="auth.hasRole('ADMIN')" :icon="Setting" @click="router.push('/settings')">系统设置</el-button>
       </div>
     </div>

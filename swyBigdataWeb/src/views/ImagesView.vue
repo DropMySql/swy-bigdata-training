@@ -77,13 +77,14 @@
           <template #default="{ row }">
             <el-button v-if="row.id" link type="primary" @click="openDetail(row)">详情</el-button>
             <el-button v-if="row.id && isAdmin" link type="primary" @click="openConfig(row)">配置</el-button>
+            <el-button v-if="!row.id && isAdmin" link type="primary" @click="openRegister(row)">纳管</el-button>
             <el-button v-if="isAdmin" link type="danger" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
     </div>
 
-    <el-dialog v-model="configVisible" title="镜像配置" width="620px" :close-on-click-modal="false">
+    <el-dialog v-model="configVisible" :title="configForm.id ? '镜像配置' : '纳管本地镜像'" width="620px" :close-on-click-modal="false">
       <el-alert
         type="info"
         :closable="false"
@@ -92,8 +93,8 @@
         style="margin-bottom: 16px"
       />
       <el-form ref="configFormRef" :model="configForm" :rules="configRules" label-width="100px">
-        <el-form-item label="显示名称" prop="displayName">
-          <el-input v-model="configForm.displayName" maxlength="100" />
+        <el-form-item label="镜像别名" prop="displayName">
+          <el-input v-model="configForm.displayName" maxlength="100" placeholder="例如 已部署集群 Master；教师端只显示别名" />
         </el-form-item>
         <el-form-item label="镜像名称" prop="imageName">
           <el-input v-model="configForm.imageName" placeholder="例如 bigdata1 或 bigdata1_images" />
@@ -118,6 +119,12 @@
             :rows="2"
             placeholder="留空使用镜像默认 Cmd；例如 /usr/sbin/sshd -D。平台不会通过 shell 执行该命令。"
           />
+        </el-form-item>
+        <el-form-item v-if="configForm.purpose === 'QUESTION'" label="可视化内部端口">
+          <el-input-number v-model="configForm.serviceInternalPort" :min="1" :max="65535" controls-position="right" style="width: 100%" />
+        </el-form-item>
+        <el-form-item v-if="configForm.purpose === 'QUESTION'" label="健康检查路径">
+          <el-input v-model="configForm.serviceHealthPath" maxlength="255" placeholder="/health" />
         </el-form-item>
         <el-form-item label="描述">
           <el-input v-model="configForm.description" type="textarea" :rows="3" maxlength="500" show-word-limit />
@@ -217,6 +224,7 @@ import {
   getImageDetail,
   listImages,
   pullImage,
+  registerImage,
   updateImage
 } from '@/api/images'
 import { useAuthStore } from '@/stores/auth'
@@ -244,6 +252,8 @@ const configForm = reactive({
   purpose: 'BIGDATA',
   nodeRole: '',
   startupCommand: '',
+  serviceInternalPort: undefined as number | undefined,
+  serviceHealthPath: '',
   description: ''
 })
 const configRules: FormRules = {
@@ -339,7 +349,23 @@ function openConfig(row: ImageVO) {
   configForm.purpose = row.purpose || 'BIGDATA'
   configForm.nodeRole = row.nodeRole || ''
   configForm.startupCommand = row.startupCommand || ''
+  configForm.serviceInternalPort = row.serviceInternalPort ?? undefined
+  configForm.serviceHealthPath = row.serviceHealthPath || ''
   configForm.description = row.description || ''
+  configVisible.value = true
+}
+
+function openRegister(row: ImageVO) {
+  configForm.id = ''
+  configForm.displayName = row.displayName || row.repository
+  configForm.imageName = row.repository
+  configForm.imageTag = row.tag
+  configForm.purpose = row.purpose || 'BIGDATA'
+  configForm.nodeRole = row.nodeRole || ''
+  configForm.startupCommand = row.startupCommand || ''
+  configForm.serviceInternalPort = row.serviceInternalPort ?? undefined
+  configForm.serviceHealthPath = row.serviceHealthPath || ''
+  configForm.description = row.description || '从本地镜像纳管'
   configVisible.value = true
 }
 
@@ -348,16 +374,24 @@ async function saveConfig() {
   await configFormRef.value.validate()
   saving.value = true
   try {
-    await updateImage(configForm.id, {
+    const payload = {
       displayName: configForm.displayName,
       imageName: configForm.imageName,
       imageTag: configForm.imageTag,
       purpose: configForm.purpose,
       nodeRole: configForm.nodeRole,
       startupCommand: configForm.startupCommand,
+      serviceInternalPort: configForm.serviceInternalPort,
+      serviceHealthPath: configForm.serviceHealthPath,
       description: configForm.description
-    })
-    ElMessage.success('镜像配置已保存')
+    }
+    if (configForm.id) {
+      await updateImage(configForm.id, payload)
+      ElMessage.success('镜像配置已保存')
+    } else {
+      await registerImage(payload)
+      ElMessage.success('镜像已纳管')
+    }
     configVisible.value = false
     await load()
   } finally {
@@ -381,7 +415,7 @@ async function doPull() {
 
 async function openDetail(row: ImageVO) {
   if (!row.id) {
-    detail.value = { ...row, inspectSummary: '未纳管的本地镜像，可在“镜像配置”中绑定到预置项。' }
+    detail.value = { ...row, inspectSummary: '未纳管的本地镜像，可点击“纳管”设置别名、用途和启动命令。' }
     detailVisible.value = true
     return
   }

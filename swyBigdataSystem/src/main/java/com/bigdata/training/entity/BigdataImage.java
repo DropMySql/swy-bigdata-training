@@ -51,6 +51,12 @@ public class BigdataImage implements Serializable {
     /** 镜像内启动命令覆盖，为空表示使用镜像默认 Cmd */
     private String startupCommand;
 
+    /** 可视化镜像预设内部端口 */
+    private Integer serviceInternalPort;
+
+    /** 可视化镜像预设健康检查路径 */
+    private String serviceHealthPath;
+
     /** 环境配置中心：预设 CPU 核数 */
     private BigDecimal defaultCpu;
 

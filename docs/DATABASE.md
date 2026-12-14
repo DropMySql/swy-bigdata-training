@@ -77,6 +77,8 @@
 | default_cpu | DECIMAL(4,2) | 否 | 环境配置中心：预设 CPU 核数，默认 1.00 |
 | default_memory_mb | INT | 否 | 环境配置中心：预设内存 MB，默认 1024 |
 | default_disk_gb | INT | 否 | 环境配置中心：预设磁盘 GB，默认 10 |
+| service_internal_port | INT | 否 | 可视化镜像预设内部端口 |
+| service_health_path | VARCHAR(255) | 否 | 可视化镜像预设健康检查路径 |
 | size | BIGINT | 是 | 镜像大小（字节） |
 | image_created_at | DATETIME | 是 | 镜像创建时间 |
 | exists_status | TINYINT(1) | 否 | 本地是否存在 |
@@ -196,11 +198,13 @@
 | image_tag | VARCHAR(128) | 是 | 实际 Tag |
 | container_id | VARCHAR(128) | 是 | Docker 容器 ID |
 | container_name | VARCHAR(128) | 是 | 容器名 `bd-question-{id}` |
-| cluster_id | BIGINT | 是 | 主关联集群 |
-| internal_port | INT | 否 | question 容器内部端口（管理员填写） |
+| cluster_id | BIGINT | 是 | 主关联集群；可视化容器可不关联 |
+| owner_id | BIGINT | 是 | 创建人（无集群可视化容器的权限依据） |
+| owner_name | VARCHAR(50) | 是 | 创建人名称快照 |
+| internal_port | INT | 否 | 可视化内部端口（管理员预设） |
 | host_port | INT | 是 | 宿主机端口；可为空，由 Docker 分配 |
 | access_path | VARCHAR(64) | 是 | Nginx 访问前缀，默认 `visual/{id}` |
-| health_path | VARCHAR(255) | 否 | 健康检查路径（管理员填写） |
+| health_path | VARCHAR(255) | 否 | 健康检查路径（管理员预设） |
 | health_status | VARCHAR(20) | 否 | HEALTHY / UNHEALTHY / UNKNOWN |
 | status | VARCHAR(20) | 否 | CREATING / RUNNING / STOPPED / ERROR |
 | env_json | TEXT | 是 | 用户环境变量 |
@@ -281,6 +285,21 @@ Docker 地址、JWT 密钥、数据库密码等敏感配置**不放在该表**�
 - 初始化脚本使用 `CREATE TABLE IF NOT EXISTS` 和 `INSERT IGNORE`，重复执行不会覆盖已修改密码。
 - 重新初始化需要清空 MySQL 数据卷（`docker volume rm swybigdata-mysql-data`），否则 `IF NOT EXISTS` 会跳过建表。
 
+
+## v1.2 迁移
+
+已有 v1.1 数据库执行：
+
+```bash
+mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.2.sql
+```
+
+新增：
+
+- `bigdata_image.service_internal_port`
+- `bigdata_image.service_health_path`
+- `bigdata_service.owner_id`
+- `bigdata_service.owner_name`
 
 ## v1.1 迁移
 

@@ -279,7 +279,7 @@ docker images | grep -E 'bigdata|master|slave|question'
    - 默认关闭。
    - 需要时开启并填写地址/项目/账号/密码。
    - 点“测试连接”。
-6. **可视化服务**：进入“容器管理 → 可视化服务”创建 question 服务。
+6. **可视化容器**：进入“容器管理 → 创建可视化容器”，选择管理员预设的可视化镜像；内部端口/健康路径由管理员在镜像配置中预设。
 7. 教师/学生账号按实际需要创建或修改。
 
 ## 6. 从测试机迁移数据（可选，谨慎）
@@ -393,6 +393,15 @@ docker exec bigdata-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /tmp/mi
 
 - `bigdata_image.default_cpu/default_memory_mb/default_disk_gb`
 - `bigdata_cluster_node.disk_gb/disk_quota_applied`
+- v1.2：`bigdata_image.service_internal_port/service_health_path`
+- v1.2：`bigdata_service.owner_id/owner_name`
+
+数据库已到 v1.1 时再执行：
+
+```bash
+docker cp swyBigdataSystem/src/main/resources/db/migration-v1.2.sql bigdata-mysql:/tmp/migration-v1.2.sql
+docker exec bigdata-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" bigdata_training < /tmp/migration-v1.2.sql'
+```
 
 MySQL 5.7 不支持 `ADD COLUMN IF NOT EXISTS`，重复执行会提示列已存在，可忽略。
 

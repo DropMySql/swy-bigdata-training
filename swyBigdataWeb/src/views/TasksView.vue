@@ -131,7 +131,7 @@
 
         <div class="page-actions section-gap" v-if="detail.status === 'RUNNING'">
           <el-button type="success" :icon="Monitor" @click="goCluster(detail)">进入关联集群</el-button>
-          <el-button :icon="DataAnalysis" @click="router.push('/containers?tab=services')">可视化中心</el-button>
+          <el-button v-if="!isStudent" :icon="DataAnalysis" @click="router.push('/containers')">可视化容器</el-button>
         </div>
 
         <template v-if="!isStudent">

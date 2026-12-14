@@ -216,6 +216,79 @@
         <el-button v-if="step === 2" type="primary" :loading="creating" @click="submitCreate">确认创建</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="simpleVisible" title="创建实训集群" width="780px" :close-on-click-modal="false" destroy-on-close>
+      <el-form label-width="100px">
+        <el-form-item label="集群名称" required>
+          <el-input v-model="simpleForm.clusterName" maxlength="64" placeholder="例如 hadoop-lab-01" />
+        </el-form-item>
+        <el-form-item label="创建模式">
+          <el-radio-group v-model="simpleForm.mode">
+            <el-radio-button label="PREINSTALLED">预装大数据环境</el-radio-button>
+            <el-radio-button label="PRACTICE">组件安装练习</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="simpleForm.description" type="textarea" :rows="2" maxlength="500" />
+        </el-form-item>
+      </el-form>
+
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        title="CPU、内存、磁盘、角色、启动命令和网络参数均由管理员预设，教师只需选择镜像。"
+        style="margin-bottom: 14px"
+      />
+
+      <div v-if="simpleForm.mode === 'PREINSTALLED'">
+        <div class="muted" style="font-size: 12px; margin-bottom: 10px">选择要创建的镜像（可多选，每个镜像创建一个节点）</div>
+        <div class="stat-grid">
+          <div
+            v-for="image in bigdataPresets"
+            :key="image.id"
+            class="card card-pad"
+            :style="{
+              cursor: image.existsStatus === 1 ? 'pointer' : 'not-allowed',
+              opacity: image.existsStatus === 1 ? 1 : 0.5,
+              borderColor: simpleSelected(image) ? '#2563eb' : undefined
+            }"
+            @click="toggleSimpleImage(image)"
+          >
+            <div style="display: flex; align-items: center; gap: 8px">
+              <el-checkbox :model-value="simpleSelected(image)" :disabled="image.existsStatus !== 1" @click.stop />
+              <strong>{{ image.displayName || image.repository }}</strong>
+            </div>
+            <div class="mono muted" style="font-size: 12px; margin-top: 8px">{{ image.reference }}</div>
+            <div class="muted" style="font-size: 12px; margin-top: 8px">
+              {{ image.defaultCpu ?? 1 }} 核 / {{ formatMemory(image.defaultMemoryMb) }} / {{ image.defaultDiskGb ?? 10 }} GB
+            </div>
+            <el-tag size="small" type="primary" effect="plain" style="margin-top: 8px">已部署大数据环境</el-tag>
+          </div>
+        </div>
+        <el-empty v-if="bigdataPresets.length === 0" description="暂无预装镜像，请联系管理员配置" />
+      </div>
+
+      <div v-if="simpleForm.mode === 'PRACTICE'">
+        <div class="muted" style="font-size: 12px; margin-bottom: 10px">固定创建 master / slave1 / slave2 三个节点</div>
+        <div class="stat-grid">
+          <div v-for="image in practicePresets" :key="image.id" class="card card-pad">
+            <strong>{{ image.displayName || image.repository }}</strong>
+            <div class="mono muted" style="font-size: 12px; margin-top: 8px">{{ image.reference }}</div>
+            <div class="muted" style="font-size: 12px; margin-top: 8px">
+              {{ image.defaultCpu ?? 1 }} 核 / {{ formatMemory(image.defaultMemoryMb) }} / {{ image.defaultDiskGb ?? 10 }} GB
+            </div>
+            <el-tag size="small" type="success" effect="plain" style="margin-top: 8px">组件安装练习</el-tag>
+          </div>
+        </div>
+        <el-empty v-if="practicePresets.length === 0" description="暂无练习镜像，请联系管理员配置" />
+      </div>
+
+      <template #footer>
+        <el-button @click="simpleVisible = false">取消</el-button>
+        <el-button type="primary" :loading="simpleCreating" @click="submitSimpleCreate">创建集群</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -240,6 +313,7 @@ import {
 
 const router = useRouter()
 const auth = useAuthStore()
+const isAdmin = computed(() => auth.hasRole('ADMIN'))
 const loading = ref(false)
 const clusters = ref<ClusterVO[]>([])
 const total = ref(0)
@@ -249,6 +323,14 @@ const keyword = ref('')
 const status = ref('')
 
 const createVisible = ref(false)
+const simpleVisible = ref(false)
+const simpleCreating = ref(false)
+const simpleForm = reactive({
+  clusterName: '',
+  mode: 'PREINSTALLED',
+  description: '',
+  selectedImages: [] as string[]
+})
 const step = ref(0)
 const creating = ref(false)
 const basicFormRef = ref<FormInstance>()
@@ -321,14 +403,7 @@ async function remove(row: ClusterVO) {
   await load()
 }
 
-async function openCreate() {
-  form.clusterName = ''
-  form.mode = 'PREINSTALLED'
-  form.description = ''
-  form.sshTrust = true
-  form.nodes = []
-  step.value = 0
-  createVisible.value = true
+async function loadImagePresets() {
   try {
     const [big, practice] = await Promise.all([
       listPresets('BIGDATA'),
@@ -339,6 +414,81 @@ async function openCreate() {
   } catch {
     bigdataPresets.value = []
     practicePresets.value = []
+  }
+}
+
+async function openCreate() {
+  if (!isAdmin.value) {
+    simpleForm.clusterName = ''
+    simpleForm.mode = 'PREINSTALLED'
+    simpleForm.description = ''
+    simpleForm.selectedImages = []
+    simpleVisible.value = true
+    await loadImagePresets()
+    return
+  }
+  form.clusterName = ''
+  form.mode = 'PREINSTALLED'
+  form.description = ''
+  form.sshTrust = true
+  form.nodes = []
+  step.value = 0
+  createVisible.value = true
+  await loadImagePresets()
+}
+
+function simpleSelected(image: ImageVO) {
+  return simpleForm.selectedImages.includes(image.reference)
+}
+
+function toggleSimpleImage(image: ImageVO) {
+  if (image.existsStatus !== 1) {
+    ElMessage.warning('该镜像在本地不存在，请联系管理员')
+    return
+  }
+  const index = simpleForm.selectedImages.indexOf(image.reference)
+  if (index >= 0) {
+    simpleForm.selectedImages.splice(index, 1)
+  } else {
+    simpleForm.selectedImages.push(image.reference)
+  }
+}
+
+function simpleNodeName(_image: ImageVO, index: number) {
+  return `node-${index + 1}`
+}
+
+async function submitSimpleCreate() {
+  if (!simpleForm.clusterName.trim()) {
+    ElMessage.warning('请输入集群名称')
+    return
+  }
+  if (simpleForm.mode === 'PREINSTALLED' && simpleForm.selectedImages.length === 0) {
+    ElMessage.warning('请选择至少一个镜像')
+    return
+  }
+  simpleCreating.value = true
+  try {
+    const images = bigdataPresets.value.filter((image) => simpleForm.selectedImages.includes(image.reference))
+    const nodes = simpleForm.mode === 'PREINSTALLED'
+      ? images.map((image, index) => ({
+          nodeName: simpleNodeName(image, index),
+          imageName: image.repository,
+          imageTag: image.tag
+        }))
+      : []
+    const result = await createCluster({
+      clusterName: simpleForm.clusterName.trim(),
+      mode: simpleForm.mode,
+      description: simpleForm.description,
+      sshTrust: true,
+      nodes
+    })
+    ElMessage.success('集群创建成功')
+    simpleVisible.value = false
+    router.push(`/clusters/${result.id}`)
+  } finally {
+    simpleCreating.value = false
   }
 }
 

@@ -82,6 +82,7 @@ swyBigdataSystem/src/main/resources/db/data.sql
 
 ```bash
 mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.1.sql
+mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.2.sql
 ```
 
 ## 5. 准备 jar 和前端

@@ -53,6 +53,13 @@ public class ImageController {
         return Result.success(imageService.detail(id));
     }
 
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @OpLog(module = "镜像", action = "纳管本地镜像")
+    public Result<ImageVO> register(@Valid @RequestBody ImageConfigRequest request) {
+        return Result.success("镜像已纳管", imageService.register(request));
+    }
+
     @PostMapping("/detect")
     @PreAuthorize("hasRole('ADMIN')")
     public Result<List<ImageVO>> detect() {

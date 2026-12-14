@@ -242,6 +242,14 @@ docker exec bigdata-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /tmp/mi
 
 迁移新增：`bigdata_image.default_cpu/default_memory_mb/default_disk_gb`、`bigdata_cluster_node.disk_gb/disk_quota_applied`。MySQL 5.7 重复执行会提示列已存在，可忽略。
 
+如果数据库已经升级到 v1.1，再执行：
+
+```bash
+mysql -uroot -p bigdata_training < swyBigdataSystem/src/main/resources/db/migration-v1.2.sql
+```
+
+v1.2 新增：`bigdata_image.service_internal_port/service_health_path`、`bigdata_service.owner_id/owner_name`。
+
 ### 重新初始化（危险）
 
 ```bash

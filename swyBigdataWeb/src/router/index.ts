@@ -42,7 +42,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'containers',
         name: 'containers',
-        component: () => import('@/views/ContainerCenterView.vue'),
+        component: () => import('@/views/ContainersView.vue'),
         meta: { title: '容器管理', icon: 'Box' }
       },
       {
@@ -59,7 +59,7 @@ const routes: RouteRecordRaw[] = [
       },
       {
         path: 'services',
-        redirect: { path: '/containers', query: { tab: 'services' } }
+        redirect: '/containers'
       },
       {
         path: 'users',

@@ -18,6 +18,11 @@ public class ContainerVO {
     private Long clusterId;
     private Long nodeId;
     private Long serviceId;
+    private String serviceName;
+    private String serviceStatus;
+    private String serviceHealth;
+    private String proxyUrl;
+    private String directUrl;
     private String nodeName;
     private boolean managed;
     private Map<String, String> labels;

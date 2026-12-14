@@ -152,12 +152,23 @@ public class QuestionService {
     public ServiceVO create(ServiceCreateRequest request) {
         LoginUser user = SecurityUtils.currentUser();
         String name = ValidationUtils.requireText(request.getServiceName(), "服务名称", 64);
-        int internalPort = ValidationUtils.port(request.getInternalPort(), "question 内部端口");
-        String healthPath = ValidationUtils.healthPath(request.getHealthPath());
+        BigdataImage imageConfig = resolveQuestionImage(request.getImageName(), request.getImageTag());
+        int internalPort = request.getInternalPort() != null
+                ? ValidationUtils.port(request.getInternalPort(), "question 内部端口")
+                : (imageConfig.getServiceInternalPort() == null ? 0 : imageConfig.getServiceInternalPort());
+        if (internalPort <= 0) {
+            throw new BusinessException("管理员尚未配置该可视化镜像的内部端口");
+        }
+        String healthPath = StringUtils.hasText(request.getHealthPath())
+                ? ValidationUtils.healthPath(request.getHealthPath())
+                : imageConfig.getServiceHealthPath();
+        if (!StringUtils.hasText(healthPath)) {
+            throw new BusinessException("管理员尚未配置该可视化镜像的健康检查路径");
+        }
         Integer hostPort = request.getHostPort() == null || request.getHostPort() <= 0 ? null
                 : ValidationUtils.port(request.getHostPort(), "宿主机端口");
-        List<BigdataCluster> clusters = resolveClusters(request.getClusterIds(), user);
-        BigdataImage imageConfig = resolveQuestionImage(request.getImageName(), request.getImageTag());
+        List<BigdataCluster> clusters = request.getClusterIds() == null || request.getClusterIds().isEmpty()
+                ? Collections.<BigdataCluster>emptyList() : resolveClusters(request.getClusterIds(), user);
         Image local = imageService.requireLocalImage(imageConfig);
         String reference = imageService.imageReference(imageConfig);
         String repository = imageService.referenceRepository(reference);
@@ -172,7 +183,9 @@ public class QuestionService {
         service.setImageName(repository);
         service.setImageTag(tag);
         service.setContainerName("bd-question-" + serviceId);
-        service.setClusterId(clusters.get(0).getId());
+        service.setClusterId(clusters.isEmpty() ? null : clusters.get(0).getId());
+        service.setOwnerId(user.getUserId());
+        service.setOwnerName(StringUtils.hasText(user.getRealName()) ? user.getRealName() : user.getUsername());
         service.setInternalPort(internalPort);
         service.setHostPort(hostPort);
         service.setAccessPath(accessPath);
@@ -357,7 +370,9 @@ public class QuestionService {
         Map<String, String> labels = new LinkedHashMap<String, String>();
         labels.put(Constants.LABEL_MANAGED, "true");
         labels.put(Constants.LABEL_SERVICE_ID, String.valueOf(service.getId()));
-        labels.put(Constants.LABEL_CLUSTER_ID, String.valueOf(service.getClusterId()));
+        if (service.getClusterId() != null) {
+            labels.put(Constants.LABEL_CLUSTER_ID, String.valueOf(service.getClusterId()));
+        }
         labels.put(Constants.LABEL_CREATED_BY, String.valueOf(SecurityUtils.userId()));
         labels.put("com.bigdata.training.serviceName", service.getServiceName());
 
@@ -691,6 +706,9 @@ public class QuestionService {
         if (user.hasRole(Constants.ROLE_ADMIN)) {
             return true;
         }
+        if (user.getUserId().equals(service.getOwnerId())) {
+            return true;
+        }
         for (BigdataCluster cluster : clustersOf(service)) {
             if (accessService.canView(user, cluster)) {
                 return true;
@@ -719,6 +737,9 @@ public class QuestionService {
             return service;
         }
         if (user.hasRole(Constants.ROLE_TEACHER)) {
+            if (user.getUserId().equals(service.getOwnerId())) {
+                return service;
+            }
             for (BigdataCluster cluster : clustersOf(service)) {
                 if (user.getUserId().equals(cluster.getOwnerId())) {
                     return service;

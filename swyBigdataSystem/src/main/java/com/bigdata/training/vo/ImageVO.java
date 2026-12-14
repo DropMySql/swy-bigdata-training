@@ -20,6 +20,10 @@ public class ImageVO {
     private Integer preset;
     private String description;
     private String startupCommand;
+
+    private Integer serviceInternalPort;
+
+    private String serviceHealthPath;
     private java.math.BigDecimal defaultCpu;
     private Integer defaultMemoryMb;
     private Integer defaultDiskGb;

@@ -129,35 +129,9 @@
     </div>
 
     <div class="card card-pad section-gap" style="margin-top: 16px">
-      <h3 class="card-title">关联可视化服务</h3>
-      <el-table :data="cluster?.services || []" empty-text="暂无关联的可视化服务">
-        <el-table-column prop="serviceName" label="服务" min-width="180" />
-        <el-table-column prop="status" label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag size="small" :type="statusTagType(row.status)">{{ serviceStatusLabels[row.status] || row.status }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="healthStatus" label="健康" width="100">
-          <template #default="{ row }">
-            <el-tag size="small" :type="statusTagType(row.healthStatus)">{{ healthLabels[row.healthStatus] || row.healthStatus }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="内部端口" width="100">
-          <template #default="{ row }">{{ row.internalPort }}</template>
-        </el-table-column>
-        <el-table-column label="访问" width="160">
-          <template #default="{ row }">
-            <el-button v-if="row.proxyUrl" link type="primary" @click="openUrl(row.proxyUrl)">反向代理</el-button>
-            <el-button v-else-if="row.hostPort" link type="primary" @click="openUrl(`http://${locationHost}:${row.hostPort}/`)">直连端口</el-button>
-            <span v-else class="muted">-</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="100">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="router.push('/containers?tab=services')">管理</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <h3 class="card-title">可视化容器</h3>
+      <p class="muted" style="margin: 0 0 12px">可视化容器不再与实训集群绑定，可在容器管理中直接选择镜像创建和访问。</p>
+      <el-button type="primary" @click="router.push('/containers')">打开容器管理</el-button>
     </div>
 
     <el-drawer v-model="logsVisible" :title="`节点日志 · ${activeNode?.nodeName || ''}`" size="720px">
@@ -277,10 +251,8 @@ import {
   formatBytes,
   formatDate,
   formatMemory,
-  healthLabels,
   modeLabels,
   nodeStatusLabels,
-  serviceStatusLabels,
   statusTagType
 } from '@/utils/format'
 
@@ -291,7 +263,6 @@ const id = String(route.params.id)
 const loading = ref(false)
 const acting = ref(false)
 const cluster = ref<ClusterDetail | null>(null)
-const locationHost = window.location.hostname
 
 const logsVisible = ref(false)
 const logs = ref('')
@@ -394,10 +365,6 @@ function openNetwork(node: ClusterNode) {
 async function openEnvironment() {
   envVisible.value = true
   environment.value = await getClusterEnvironment(id)
-}
-
-function openUrl(url: string) {
-  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 function toolValueOk(tool: string, value: string) {
